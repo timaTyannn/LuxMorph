@@ -1,0 +1,33 @@
+{
+  "name": "luxmorph",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "LuxMorph: a file converter for Windows with a ring of formats at the cursor",
+  "license": "MIT",
+  "repository": "github:timaTyannn/LuxMorph",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "coverage": "bun test --coverage",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "2.12.4",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.12.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

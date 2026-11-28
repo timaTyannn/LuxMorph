@@ -1,0 +1,62 @@
+[package]
+name = "luxmorph"
+version = "0.1.0"
+description = "LuxMorph: a file converter for Windows with a ring of formats at the cursor"
+authors = ["timaTyannn"]
+license = "MIT"
+repository = "https://github.com/timaTyannn/LuxMorph"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+tauri = { version = "2.12.5", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-log = "2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+log = "0.4"
+# PDF pages and «One PDF» (PDFium, its DLL embedded gzipped: scripts/fetch-pdfium.ps1)
+pdfium-render = { version = "0.9.6", default-features = false, features = ["pdfium_8125", "image_025", "thread_safe"] }
+# the pages' pictures (pdfium-render's own image crate, PNG and BMP added) and the embedded DLL
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "ico"] }
+flate2 = "1"
+
+[target.'cfg(windows)'.dependencies.windows-core]
+# the `#[implement]` macro of our OLE drop target (src/ring.rs) names this crate; it is windows's own
+version = "0.62"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Ole",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+# tauri's mock runtime (`tauri::test`) for the shell's tests: a feature, no new crate
+tauri = { version = "2.12.5", features = ["tray-icon", "image-png", "test"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

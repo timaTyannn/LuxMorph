@@ -1,0 +1,22 @@
+# dependencies and builds
+node_modules/
+dist/
+release/
+src-tauri/target/
+src-tauri/gen/
+
+# PDFium is fetched by scripts/fetch-pdfium.ps1, never committed
+vendor/
+
+# local and editor files
+*.log
+.env
+.env.*
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# local tooling
+.claude/
