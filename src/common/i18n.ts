@@ -1,0 +1,260 @@
+/**
+ * The interface's words in Russian and English. The shell resolves «auto» and tells each page its
+ * language (`app_view().lang`, `convert_formats().lang`); a page opened in a plain browser (`bun run dev`)
+ * follows the browser. No «·» anywhere: commas.
+ */
+export type Lang = "ru" | "en";
+
+const D = {
+  // the window
+  subtitle: ["конвертер", "converter"],
+  lead: ["Картинки, видео, аудио, PDF и документы в нужный формат. Пачкой, без интернета.", "Pictures, video, audio, PDF and documents into the format you need. In a batch, offline."],
+  tabConvert: ["КОНВЕРТЕР", "CONVERTER"],
+  tabSettings: ["НАСТРОЙКИ", "SETTINGS"],
+  minimize: ["Свернуть", "Minimise"],
+  hideToTray: ["Свернуть в трей", "Hide to the tray"],
+  quit: ["Выйти из LuxMorph", "Quit LuxMorph"],
+  // the drop zone
+  dropTitle: ["Перетащи файлы сюда или нажми, чтобы выбрать", "Drop files here or click to choose"],
+  dropKinds: ["КАРТИНКИ  ВИДЕО  АУДИО  PDF  ДОКУМЕНТЫ", "PICTURES  VIDEO  AUDIO  PDF  DOCUMENTS"],
+  dropRelease: ["Отпусти, добавлю {0}", "Release to add {0}"],
+  dropRing: ["В любом окне: тащи файлы с зажатым {0}, у курсора откроется круг форматов.", "In any window: drag files holding {0} and a ring of formats opens at the cursor."],
+  dropSkipped: ["Не умею: {0}", "Not a format I convert: {0}"],
+  // the list
+  clear: ["Очистить", "Clear"],
+  remove: ["Убрать", "Remove"],
+  show: ["Показать", "Show"],
+  retry: ["Повторить", "Retry"],
+  error: ["Ошибка", "Error"],
+  pagesIn: ["{0} в папке", "{0} in a folder"],
+  // the panel
+  format: ["ФОРМАТ", "FORMAT"],
+  allFiles: ["ВСЕ ФАЙЛЫ", "ALL FILES"],
+  onePdf: ["Один PDF", "One PDF"],
+  onePdfLine: ["Склею по порядку, ALT+↑↓ меняет порядок.", "Joined in order, ALT+↑↓ moves a file."],
+  noTargets: ["Общего формата нет", "No common format"],
+  noFormatsYet: ["Добавь файлы, и я покажу форматы", "Add files and I will show the formats"],
+  needFfmpeg: ["Нужен FFmpeg: картинки, видео и звук конвертирует он.", "FFmpeg is needed: it converts pictures, video and sound."],
+  setUpFfmpeg: ["Настроить", "Set up"],
+  quality: ["КАЧЕСТВО", "QUALITY"],
+  qualityLine: ["Выше, значит лучше и больше файл.", "Higher means better and bigger."],
+  where: ["КУДА", "WHERE"],
+  near: ["Рядом с исходником", "Next to the source"],
+  toFolder: ["В папку", "To a folder"],
+  noFolder: ["Папка не выбрана", "No folder chosen"],
+  choose: ["Выбрать", "Choose"],
+  change: ["Изменить", "Change"],
+  open: ["Открыть", "Open"],
+  convertN: ["Конвертировать {0}", "Convert {0}"],
+  joinN: ["Склеить в один PDF", "Join into one PDF"],
+  cancel: ["Отменить", "Cancel"],
+  openFolder: ["Открыть папку", "Open folder"],
+  summary: ["Готово {0} из {1}", "Done {0} of {1}"],
+  summaryErrors: ["{0}, ошибок: {1}", "{0}, errors: {1}"],
+  working: ["Конвертирую {0} из {1}", "Converting {0} of {1}"],
+  via: ["через {0}", "via {0}"],
+  // «Recent»
+  recent: ["НЕДАВНО", "RECENT"],
+  recentEmpty: ["Здесь появятся готовые файлы.", "Finished files appear here."],
+  recentOpen: ["Открыть", "Open"],
+  recentShow: ["Показать в папке", "Show in folder"],
+  recentForget: ["Убрать из списка", "Remove from the list"],
+  // the footer
+  footConvert: ["КОНВЕРТИРОВАТЬ", "CONVERT"],
+  footRemove: ["УБРАТЬ", "REMOVE"],
+  footPick: ["ВЫБРАТЬ ФАЙЛЫ", "CHOOSE FILES"],
+  footHide: ["В ТРЕЙ", "TO THE TRAY"],
+  footOrder: ["ПОРЯДОК", "ORDER"],
+  footBack: ["НАЗАД", "BACK"],
+  // the settings
+  setTitle: ["настройки", "settings"],
+  setLead: ["Живёт в трее. Окно открывается клавишей, из круга у курсора или из трея.", "Lives in the tray. The window opens with a key, from the ring or from the tray."],
+  engines: ["ЧЕМ КОНВЕРТИРУЮ", "ENGINES"],
+  ffFound: ["FFmpeg {0}", "FFmpeg {0}"],
+  ffFoundLine: ["Картинки, видео и звук.", "Pictures, video and sound."],
+  ffMissing: ["FFmpeg не найден", "FFmpeg not found"],
+  ffMissingLine: ["Без него не работают картинки, видео и звук. PDF и документы работают.", "Without it pictures, video and sound do not work. PDF and documents do."],
+  ffInstall: ["Установить через winget", "Install with winget"],
+  ffInstallLine: ["Откроется окно winget, после установки вернись сюда.", "A winget window opens; come back here when it is done."],
+  ffPick: ["Указать ffmpeg.exe", "Point to ffmpeg.exe"],
+  ffCheck: ["Проверить снова", "Check again"],
+  ffReset: ["Искать самому", "Find it myself"],
+  ffNoWinget: ["Нет winget: скачай FFmpeg с ffmpeg.org и укажи ffmpeg.exe.", "No winget: get FFmpeg from ffmpeg.org and point to ffmpeg.exe."],
+  pdfOk: ["PDFium", "PDFium"],
+  pdfOkLine: ["Страницы PDF в картинки и «Один PDF». Встроен.", "PDF pages into pictures and «One PDF». Built in."],
+  pdfFail: ["PDFium не загрузился", "PDFium did not load"],
+  office: ["Microsoft Office", "Microsoft Office"],
+  officeLine: ["Документы, таблицы и презентации в PDF, PDF в DOCX.", "Documents, sheets and slides into PDF, PDF into DOCX."],
+  officeNone: ["Нет Word, Excel и PowerPoint: документы не конвертирую.", "No Word, Excel or PowerPoint: documents are not converted."],
+  ring: ["КРУГ У КУРСОРА", "RING AT THE CURSOR"],
+  ringOn: ["Держи клавишу и тащи файлы", "Hold the key and drag files"],
+  ringLine: ["Тащишь файлы из Проводника, с рабочего стола или из браузера, жмёшь клавишу, бросаешь на формат.", "Drag files from Explorer, the desktop or a browser, press the key, drop on a format."],
+  ringFlip: ["TAB, колесо или правая кнопка переворачивают круг.", "TAB, the wheel or the right button turn the ring over."],
+  keyOpen: ["КЛАВИША ОКНА", "WINDOW KEY"],
+  keyNone: ["НЕ ЗАДАНА", "NOT SET"],
+  keySet: ["Задать", "Set"],
+  keyListen: ["Нажми сочетание", "Press the keys"],
+  keyListenHint: ["ESC отмена, BACKSPACE убрать", "ESC cancel, BACKSPACE clear"],
+  keyTaken: ["Занята другой программой", "Taken by another program"],
+  keyNeedsModifier: ["Нужен Ctrl, Alt или Win", "Needs Ctrl, Alt or Win"],
+  system: ["СИСТЕМА", "SYSTEM"],
+  autostart: ["Запускать вместе с Windows", "Start with Windows"],
+  language: ["Язык", "Language"],
+  langAuto: ["Как в Windows", "System"],
+  about: ["О ПРОГРАММЕ", "ABOUT"],
+  aboutLine: ["Открытый код, лицензия MIT. FFmpeg не входит в LuxMorph.", "Open source, MIT licence. FFmpeg is not part of LuxMorph."],
+  licenses: ["Лицензии", "Licences"],
+  errorTitle: ["Не получилось", "Something went wrong"],
+  // the ring
+  ringLooking: ["Смотрю файлы", "Reading the files"],
+  ringDrop: ["Брось на формат", "Drop on a format"],
+  ringDropAll: ["брось на круг", "drop on the ring"],
+  ringMore: ["ещё", "more"],
+  ringFormats: ["форматы", "formats"],
+  ringOther: ["другие действия", "other actions"],
+  ringBusy: ["Ещё конвертирую", "Still converting"],
+  ringJoin: ["склею по порядку", "joined in order"],
+  ringPerPage: ["{0}, по странице", "{0}, a page each"],
+  ringNearOne: ["рядом с файлом", "next to the file"],
+  ringNearMany: ["рядом с файлами", "next to the files"],
+  ringInFolder: ["в папку {0}", "into {0}"],
+  ringOpen: ["Открыть в LuxMorph", "Open in LuxMorph"],
+  ringOf: ["{0} из {1}", "{0} of {1}"],
+  ringAndMore: ["и ещё {0}", "and {0} more"],
+  ringPartly: ["{0} не вышло: {1}", "{0} failed: {1}"],
+  ringFailed: ["Не получилось", "Did not work"],
+  ringSilent: ["LuxMorph не отвечает", "LuxMorph does not answer"],
+  ringSound: ["ЗВУК", "SOUND"],
+} as const;
+
+export type Key = keyof typeof D;
+
+let lang: Lang = typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("ru") ? "ru" : "en";
+
+export function setLang(code: string | undefined): void {
+  lang = code === "ru" ? "ru" : "en";
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
+}
+
+export function getLang(): Lang {
+  return lang;
+}
+
+/** The word for `key`; `{0}`, `{1}` are filled from `args`. */
+export function t(key: Key, ...args: Array<string | number>): string {
+  const pair = D[key];
+  const text: string = lang === "ru" ? pair[0] : pair[1];
+  return args.reduce<string>((s, a, i) => s.replace(`{${i}}`, String(a)), text);
+}
+
+/** Every key has both languages and no «·» (the test checks it). */
+export function missing(): string[] {
+  return Object.entries(D)
+    .filter(([, v]) => !v[0] || !v[1] || v[0].includes("·") || v[1].includes("·"))
+    .map(([k]) => k);
+}
+
+/** Russian plural: 1 файл, 2 файла, 5 файлов. */
+export function plural(n: number, one: string, few: string, many: string): string {
+  const a = n % 10;
+  const b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+}
+
+/** «3 файла» / «3 files». */
+export function files(n: number): string {
+  return lang === "ru" ? `${n} ${plural(n, "файл", "файла", "файлов")}` : `${n} ${n === 1 ? "file" : "files"}`;
+}
+
+/** «12 страниц» / «12 pages». */
+export function pages(n: number): string {
+  return lang === "ru" ? `${n} ${plural(n, "страница", "страницы", "страниц")}` : `${n} ${n === 1 ? "page" : "pages"}`;
+}
+
+export type KindCode = "image" | "gif" | "video" | "audio" | "pdf" | "doc" | "sheet" | "slides";
+export const KINDS: KindCode[] = ["image", "gif", "video", "audio", "pdf", "doc", "sheet", "slides"];
+
+/** The kind's name for a row of the panel: «Картинки», «Видео»… */
+export function kindTitle(kind: KindCode): string {
+  const ru: Record<KindCode, string> = { image: "Картинки", gif: "GIF", video: "Видео", audio: "Аудио", pdf: "PDF", doc: "Документы", sheet: "Таблицы", slides: "Презентации" };
+  const en: Record<KindCode, string> = { image: "Pictures", gif: "GIF", video: "Video", audio: "Audio", pdf: "PDF", doc: "Documents", sheet: "Sheets", slides: "Slides" };
+  return (lang === "ru" ? ru : en)[kind];
+}
+
+/** «3 картинки», «1 документ», «2 PDF» / «3 pictures»… */
+export function kindCount(kind: KindCode, n: number): string {
+  if (lang === "en") {
+    const one: Record<KindCode, string> = { image: "picture", gif: "GIF", video: "video", audio: "audio file", pdf: "PDF", doc: "document", sheet: "sheet", slides: "presentation" };
+    const word = one[kind];
+    const same = n === 1 || kind === "gif" || kind === "pdf" || kind === "video";
+    return `${n} ${same ? word : `${word}s`}`;
+  }
+  const forms: Record<KindCode, [string, string, string]> = {
+    image: ["картинка", "картинки", "картинок"],
+    gif: ["GIF", "GIF", "GIF"],
+    video: ["видео", "видео", "видео"],
+    audio: ["аудиофайл", "аудиофайла", "аудиофайлов"],
+    pdf: ["PDF", "PDF", "PDF"],
+    doc: ["документ", "документа", "документов"],
+    sheet: ["таблица", "таблицы", "таблиц"],
+    slides: ["презентация", "презентации", "презентаций"],
+  };
+  const [a, b, c] = forms[kind];
+  return `${n} ${plural(n, a, b, c)}`;
+}
+
+/** «картинка и звук» for the ring's «no common format». */
+export function kindWords(kinds: KindCode[]): string {
+  const ru: Record<KindCode, string> = { image: "картинка", gif: "GIF", video: "видео", audio: "звук", pdf: "PDF", doc: "документ", sheet: "таблица", slides: "презентация" };
+  const en: Record<KindCode, string> = { image: "picture", gif: "GIF", video: "video", audio: "sound", pdf: "PDF", doc: "document", sheet: "sheet", slides: "slides" };
+  const words = [...new Set(kinds.map((k) => (lang === "ru" ? ru : en)[k]))];
+  if (words.length < 2) return words[0] ?? "";
+  return `${words.slice(0, -1).join(", ")} ${lang === "ru" ? "и" : "and"} ${words[words.length - 1]}`;
+}
+
+/** «2,4 МБ» / «2.4 MB». */
+export function size(bytes: number): string {
+  const units = lang === "ru" ? ["Б", "КБ", "МБ", "ГБ"] : ["B", "KB", "MB", "GB"];
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  const num = i === 0 || v >= 100 ? String(Math.round(v)) : v.toFixed(1);
+  return `${lang === "ru" ? num.replace(".", ",") : num} ${units[i]}`;
+}
+
+/** «1:05», «1:02:03». */
+export function duration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
+}
+
+/** «12 с» / «12 s». */
+export function secs(n: number): string {
+  return `${n} ${lang === "ru" ? "с" : "s"}`;
+}
+
+/** «14:32» today, «28.11» before. */
+export function when(ms: number, now = Date.now()): string {
+  const d = new Date(ms);
+  const today = new Date(now);
+  const same = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return same ? `${two(d.getHours())}:${two(d.getMinutes())}` : `${two(d.getDate())}.${two(d.getMonth() + 1)}`;
+}
+
+/** A long name cut in the middle, the end kept: «IMG_2026…_очень.webp». */
+export function midEllipsis(name: string, max: number): string {
+  if (name.length <= max) return name;
+  const tail = Math.max(6, Math.floor(max * 0.4));
+  return `${name.slice(0, max - tail - 1)}…${name.slice(-tail)}`;
+}
+
+export const baseName = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+export const dirName = (p: string): string => p.replace(/[\\/][^\\/]*$/, "");
+export const extOf = (p: string): string => (/\.([a-z0-9]{1,6})$/i.exec(p)?.[1] ?? "").toUpperCase();

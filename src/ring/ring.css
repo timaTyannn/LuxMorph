@@ -1,0 +1,454 @@
+/* The ring of formats at the cursor (src/ring/ring.ts): 320 × 320, the ring r 130 / 64 around (160, 160),
+   Lux's spark in the centre; the small circle of progress and its plaque. Formats in IBM Plex Mono, words
+   in Geologica. Red only for an error; the accent only on the spark. */
+
+html:has(body.rg-body),
+body.rg-body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font-text);
+  color: var(--color-paper);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+body.rg-body > * {
+  position: absolute;
+}
+
+/* ---- the ring */
+.rg-ringbox {
+  left: 0;
+  top: 0;
+  width: 320px;
+  height: 320px;
+  transform-origin: 160px 160px;
+  animation: rg-in 110ms ease-out both;
+}
+body:not([data-phase="ring"]) .rg-ringbox {
+  display: none;
+}
+@keyframes rg-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+body[data-closing] .rg-ringbox {
+  animation: rg-out 120ms ease-in both;
+}
+@keyframes rg-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.rg-ringbox.flip-out {
+  animation: rg-flip-out 90ms ease-in both;
+}
+.rg-ringbox.flip-in {
+  animation: rg-flip-in 90ms ease-out both;
+}
+@keyframes rg-flip-out {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes rg-flip-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* the drop: the sectors go into the point where the files fell (180 ms) */
+.rg-ringbox.shrink {
+  animation: rg-shrink 180ms ease-in both;
+}
+@keyframes rg-shrink {
+  to {
+    opacity: 0;
+    transform: scale(0.12);
+  }
+}
+body[data-away] .rg-ringbox {
+  opacity: 0.55;
+  transition: opacity 140ms linear;
+}
+
+.rg-svg {
+  position: absolute;
+  inset: 0;
+}
+.rg-svg svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55));
+}
+.rg-s {
+  transform: translate(0, 0);
+  transition: transform 90ms ease-out;
+}
+.rg-s > path {
+  fill: rgba(17, 17, 17, 0.96);
+  stroke: var(--color-l1);
+  stroke-width: 1;
+  transition: fill 90ms linear;
+}
+.rg-secs.empty .rg-s > path {
+  fill: rgba(17, 17, 17, 0.75);
+}
+.rg-s.on {
+  transform: translate(var(--dx), var(--dy));
+}
+.rg-s.on > path {
+  fill: var(--color-paper);
+  stroke: none;
+}
+.rg-fmt {
+  font: 600 14px var(--font-mono);
+  letter-spacing: 0.02em;
+  text-anchor: middle;
+  fill: var(--color-paper);
+}
+.rg-sub {
+  font: 500 9px var(--font-text);
+  letter-spacing: 0.14em;
+  text-anchor: middle;
+  fill: var(--color-ash);
+}
+.rg-word {
+  font: 500 12px var(--font-text);
+  text-anchor: middle;
+  fill: var(--color-paper);
+}
+.rg-s .ico {
+  color: var(--color-paper);
+}
+.rg-s.on .rg-fmt,
+.rg-s.on .rg-sub,
+.rg-s.on .rg-word {
+  fill: var(--color-ink0);
+}
+.rg-s.on .ico {
+  color: var(--color-ink0);
+}
+.rg-secs.muted .rg-fmt {
+  fill: var(--color-ash);
+}
+.rg-centre {
+  fill: var(--color-ink0);
+  stroke: var(--color-l1);
+  stroke-width: 1;
+}
+
+/* the centre, top to bottom: the spark, the count, the hint, TAB */
+.rg-mid {
+  position: absolute;
+  left: 102px;
+  top: 102px;
+  width: 116px;
+  height: 116px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  pointer-events: none;
+}
+.rg-spark {
+  margin: 0 0 3px;
+  fill: var(--color-apricot);
+}
+.rg-l1 {
+  max-width: 108px;
+  font: 600 14px/18px var(--font-mono);
+  color: var(--color-paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rg-l1:empty {
+  display: none;
+}
+.rg-l1.wrap {
+  white-space: normal;
+  line-height: 16px;
+}
+.rg-l1 i {
+  margin: 0 3px;
+  font: normal 500 12px var(--font-text);
+}
+.rg-l2 {
+  max-width: 104px;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--color-ash);
+}
+.rg-mid[data-mode="none"] .rg-l1 {
+  font: 500 12px/15px var(--font-text);
+  white-space: normal;
+}
+.rg-mid[data-mode="none"] .rg-l2 {
+  font-size: 10px;
+}
+.rg-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--color-ash);
+}
+.rg-tab[hidden] {
+  display: none;
+}
+.rg-tab kbd {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--color-ink3);
+  font: 600 9px var(--font-mono);
+  color: var(--color-paper);
+}
+
+/* ---- the small circle (44) and its plaque (28 high, r 14), where the files were dropped */
+.rg-small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+body:not([data-phase="small"]) .rg-small {
+  display: none;
+}
+.rg-small[data-left] {
+  flex-direction: row-reverse;
+}
+.rg-small > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.rg-circle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  animation: rg-pop 180ms ease-out both;
+}
+@keyframes rg-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+body[data-closing] .rg-small {
+  opacity: 0;
+  transition: opacity 300ms linear;
+}
+.rg-circle svg {
+  display: block;
+}
+.rg-c-plate {
+  fill: var(--color-ink0);
+  stroke: var(--color-l1);
+  stroke-width: 1;
+  transition: fill 200ms linear;
+}
+.rg-c-track {
+  fill: none;
+  stroke: var(--color-l1);
+  stroke-width: 3;
+}
+.rg-c-bar {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 22px 22px;
+  transition: stroke-dashoffset 250ms linear;
+}
+.rg-c-spin {
+  stroke-dashoffset: 0;
+  animation: rg-spin 1200ms linear infinite;
+}
+@keyframes rg-spin {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+.rg-c-pct {
+  font: 600 11px var(--font-mono);
+  text-anchor: middle;
+  fill: var(--color-paper);
+}
+.rg-c-x {
+  fill: none;
+  stroke: var(--color-paper);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.rg-small[data-state="work"][data-xready] .rg-circle:hover .rg-c-pct {
+  opacity: 0;
+}
+.rg-small[data-state="work"][data-xready] .rg-circle:hover .rg-c-x {
+  opacity: 1;
+}
+.rg-small[data-state="done"] .rg-c-plate,
+.rg-small[data-state="part"] .rg-c-plate {
+  fill: var(--color-paper);
+  stroke: none;
+}
+.rg-c-tick {
+  fill: none;
+  stroke: var(--color-ink0);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  animation: rg-tick 200ms ease-out both;
+}
+@keyframes rg-tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+.rg-small[data-state="error"] .rg-c-plate {
+  stroke: var(--color-signal);
+  stroke-width: 1.5;
+}
+.rg-c-bang {
+  font: 600 16px var(--font-text);
+  text-anchor: middle;
+  fill: var(--color-signal);
+}
+
+.rg-plaque {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  min-height: 28px;
+  padding: 0 12px !important;
+  box-sizing: border-box;
+  border: 1px solid var(--color-l1) !important;
+  border-radius: 14px;
+  background: var(--color-ink0) !important;
+  white-space: nowrap;
+  text-align: left;
+  animation: rg-pop 180ms ease-out both;
+}
+.rg-p-fmt {
+  font: 600 11px var(--font-mono);
+  color: var(--color-paper);
+}
+.rg-p-fmt i {
+  font: normal 500 11px var(--font-text);
+}
+.rg-p-sub {
+  font-size: 11px;
+  color: var(--color-ash);
+}
+.rg-p-secs {
+  font: 600 11px var(--font-mono);
+}
+.rg-p-text,
+.rg-p-name {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--color-paper);
+  text-overflow: ellipsis;
+}
+.rg-p-name {
+  max-width: 220px;
+}
+.rg-p-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 236px;
+  padding: 6px 0;
+  white-space: normal;
+}
+.rg-p-err {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--color-signal);
+}
+.rg-p-why {
+  display: -webkit-box;
+  max-width: 236px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--color-ash);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.rg-p-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: var(--color-signal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-ringbox,
+  .rg-ringbox.flip-out,
+  .rg-ringbox.flip-in,
+  .rg-ringbox.shrink,
+  .rg-circle,
+  .rg-plaque {
+    animation-name: rg-fade;
+  }
+  body[data-closing] .rg-ringbox {
+    animation-name: rg-fade-out;
+  }
+  .rg-s {
+    transition: none;
+  }
+  .rg-s.on {
+    transform: none;
+  }
+  /* a long job without turning: the arc breathes */
+  .rg-c-spin {
+    transform: rotate(-90deg);
+    animation: rg-breathe 1600ms ease-in-out infinite;
+  }
+}
+@keyframes rg-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rg-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes rg-breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
