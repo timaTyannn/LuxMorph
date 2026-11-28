@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ffmpeg-install"
+description = "Enables the ffmpeg_install command without any pre-configured scope."
+commands.allow = ["ffmpeg_install"]
+
+[[permission]]
+identifier = "deny-ffmpeg-install"
+description = "Denies the ffmpeg_install command without any pre-configured scope."
+commands.deny = ["ffmpeg_install"]

@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ring",
+  "description": "The ring of formats at the cursor (ring.html): hears luxmorph://ring, luxmorph://ring-drag and luxmorph://convert, asks what the dragged files can become, converts or cancels, tells the shell its state and the area it draws in, writes its steps to the log, opens the window with the files, shows a result in Explorer.",
+  "windows": ["ring"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-convert-formats",
+    "allow-convert-run",
+    "allow-convert-cancel",
+    "allow-reveal-path",
+    "allow-ring-state",
+    "allow-ring-region",
+    "allow-ring-log",
+    "allow-ring-open"
+  ]
+}

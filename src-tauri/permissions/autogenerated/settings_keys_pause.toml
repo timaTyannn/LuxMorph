@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-settings-keys-pause"
+description = "Enables the settings_keys_pause command without any pre-configured scope."
+commands.allow = ["settings_keys_pause"]
+
+[[permission]]
+identifier = "deny-settings-keys-pause"
+description = "Denies the settings_keys_pause command without any pre-configured scope."
+commands.deny = ["settings_keys_pause"]

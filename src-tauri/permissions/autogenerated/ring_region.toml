@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ring-region"
+description = "Enables the ring_region command without any pre-configured scope."
+commands.allow = ["ring_region"]
+
+[[permission]]
+identifier = "deny-ring-region"
+description = "Denies the ring_region command without any pre-configured scope."
+commands.deny = ["ring_region"]

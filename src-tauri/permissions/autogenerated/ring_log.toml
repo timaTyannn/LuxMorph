@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ring-log"
+description = "Enables the ring_log command without any pre-configured scope."
+commands.allow = ["ring_log"]
+
+[[permission]]
+identifier = "deny-ring-log"
+description = "Denies the ring_log command without any pre-configured scope."
+commands.deny = ["ring_log"]

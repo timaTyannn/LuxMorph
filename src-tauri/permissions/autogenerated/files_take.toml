@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-files-take"
+description = "Enables the files_take command without any pre-configured scope."
+commands.allow = ["files_take"]
+
+[[permission]]
+identifier = "deny-files-take"
+description = "Denies the files_take command without any pre-configured scope."
+commands.deny = ["files_take"]
