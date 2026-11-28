@@ -1,0 +1,177 @@
+# LuxMorph
+
+A file converter for Windows. Pictures, video, sound, PDF and Office documents into the format you need,
+in a batch, offline. Drop files on its window, or drag them anywhere with `Ctrl` held: a ring of formats
+opens right at the cursor, and you drop the files on the one you want. LuxMorph has no account, no upload
+and no telemetry, and it makes no network requests of its own (only «Install with winget», if you press
+it, runs winget to download FFmpeg).
+
+[Русская версия](README.ru.md)
+
+## What it does
+
+- **The ring at the cursor.** Drag files from Explorer, the desktop or a browser and hold `Ctrl` (it can
+  come during the drag). A ring of the formats every file can become opens around the cursor; drop on one
+  and the ring shrinks into a small circle of progress, then a tick with the result's name. A click on it
+  shows the file in Explorer. `Tab`, the wheel or the right button turn the ring over to «Open in
+  LuxMorph». Release the key before you reach the ring, or drop in its centre, and nothing happens.
+- **The window.** Drop files or press `Ctrl+O`. Each kind gets its row of formats, there is a quality
+  slider for lossy formats, and the results go next to the sources or into a folder you choose. The list
+  shows a small picture, the size, the picture size or the length, and the progress of each file.
+- **Pictures:** PNG, JPG, WebP, AVIF, ICO, BMP and PDF, from HEIC, WebP, AVIF, TIFF, PNG, JPEG and more.
+  Transparency becomes white in JPEG.
+- **Video:** MP4, WebM, GIF, MOV, and the sound alone as MP3, WAV or M4A. MKV into MP4 copies the picture
+  as it is when MP4 can hold it: seconds instead of minutes, and no loss.
+- **Sound:** MP3, WAV, OGG, FLAC, M4A, Opus.
+- **PDF:** pages into PNG or JPG (a folder «name (PNG)» for several pages), into DOCX through Word, and
+  «One PDF»: PDFs and pictures joined in the order of the list (`Alt+↑↓` moves a file).
+- **Documents:** Word, Excel and PowerPoint files into PDF, DOC / RTF / ODT into DOCX, through the
+  Microsoft Office on your computer. LuxMorph starts a hidden instance of its own and never closes an
+  Office window you have open.
+- **Recent:** the last results, a click shows them in Explorer.
+- **Tray and a global key** (`Ctrl+Alt+M`) for the window. **Russian and English** interface.
+
+A name is never overwritten: `photo.jpg` becomes `photo (2).jpg` when it is taken.
+
+## FFmpeg
+
+Pictures, video and sound are converted by [FFmpeg](https://ffmpeg.org), which LuxMorph does **not**
+include (FFmpeg's builds are GPL or LGPL; LuxMorph stays MIT and small). LuxMorph uses the FFmpeg on
+your computer: in `PATH`, installed by winget, Scoop or Chocolatey, next to `LuxMorph.exe`, or a
+`ffmpeg.exe` you point to in the settings. Without it, the settings offer «Install with winget», which
+opens a console running
+
+```powershell
+winget install --id Gyan.FFmpeg -e --source winget
+```
+
+PDF and documents work without FFmpeg (except HEIC, AVIF, WebP or TIFF pictures going into a PDF).
+If an FFmpeg lacks an encoder (an LGPL build without x264 or LAME, say), the formats it cannot make
+are simply not offered; MP4 then uses Windows' own H.264 encoder when there is one.
+
+## Install
+
+The [Releases](../../releases) page has two files, pick one:
+
+- `LuxMorph_<version>_x64-setup.exe`, the installer: no administrator rights, a Start menu shortcut,
+  removal from *Settings → Apps*. Removing it also drops «Start with Windows», and with «Delete the
+  application data» ticked, the settings, the recent list and the logs.
+- `LuxMorph-<version>-windows-x64.exe`, one portable file: put it anywhere and run it.
+
+On start the window opens and LuxMorph appears in the tray; closing the window keeps it in the tray.
+Windows SmartScreen may warn about an unknown publisher, because the files are not code-signed: choose
+«More info», then «Run anyway».
+
+Requirements: Windows 10 version 2004 or later, or Windows 11, with the WebView2 runtime (built into
+Windows 11). Microsoft Office only for documents.
+
+## Keys
+
+| Where | Key | What |
+|---|---|---|
+| anywhere | drag files + `Ctrl` | the ring of formats (the key can be `Alt` or `Shift` in the settings) |
+| the ring | `Tab`, wheel, right button | turn it over |
+| the ring | `Esc` | close it |
+| anywhere | `Ctrl+Alt+M` | open the window (changeable in the settings) |
+| the window | `Ctrl+O` | choose files |
+| the window | `Enter` | convert |
+| the window | `↑` `↓`, `Del` | pick a file, remove it |
+| the window | `Alt+↑` `Alt+↓` | move a file (the order of «One PDF») |
+| the window | `Esc` | hide to the tray (from the settings: back) |
+
+## Settings
+
+The settings tab shows what LuxMorph converts with (FFmpeg and its path, PDFium, the Office programs it
+found), the ring and its key, the window's key, starting with Windows and the language. They are kept
+in `%APPDATA%\LuxMorph\settings.json`, the recent list in `%APPDATA%\LuxMorph\recent.json`, the log in
+`%APPDATA%\LuxMorph\logs`. PDFium is unpacked once to `%LOCALAPPDATA%\LuxMorph`.
+
+## Build from source
+
+You need [Rust](https://rustup.rs) 1.90 or later with the MSVC toolchain (Visual Studio Build Tools,
+«Desktop development with C++») and [Bun](https://bun.sh) 1.2 or later. The pages are React with
+Tailwind CSS (the ring is plain TypeScript), built by Vite; the shell is Tauri 2 in Rust.
+
+PDFium is not in the repository. Fetch it once (a pinned build of
+[bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), checked by SHA-256):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\fetch-pdfium.ps1
+```
+
+Then:
+
+```powershell
+bun install
+bun run tauri dev
+```
+
+The pages alone run in a browser too, with stand-ins for the shell: `bun run dev`, then
+`http://127.0.0.1:1431/` (the window) or `/ring.html?files=3&kind=video` (the ring; the mouse plays the
+drag, `Tab` turns it over; `kind` is `image`, `video`, `audio`, `doc` or `mixed`, add `&busy=1` or
+`&fail=one`).
+
+The release exe (and with `-Installer` the NSIS installer):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Installer
+```
+
+It lands in `release\`. The script rewrites the build machine's paths out of the binary and checks that
+none are left.
+
+Checks:
+
+```powershell
+bun test
+bun run typecheck
+cd src-tauri
+cargo test
+cargo test -- --ignored
+```
+
+`bun test` checks the pages' logic without a browser: the words in both languages, the list and its
+jobs, the ring's geometry, key recording, icons. `cargo test` drives the shell on tauri's mock runtime,
+with no window: the table of formats, FFmpeg's arguments and the copy of MKV into MP4, a real conversion
+when FFmpeg is installed, PDFium both ways (pictures into one PDF and its pages back), whole batches on
+the job thread, «Recent», the settings file and the global key. `cargo test -- --ignored` also converts
+an RTF with Word, when Word is installed.
+
+## How it is put together
+
+| Path | What |
+|---|---|
+| `src-tauri/src/main.rs` | the app: tray, window, commands |
+| `src-tauri/src/formats.rs` | what can become what, and what this PC can make |
+| `src-tauri/src/convert.rs` | batches on their own thread, progress, cancel, «Recent» |
+| `src-tauri/src/ffmpeg.rs` | finding FFmpeg, its encoders, the arguments, running it |
+| `src-tauri/src/pdf.rs` | PDFium: pages into pictures, «One PDF» |
+| `src-tauri/src/office.rs` | Word, Excel, PowerPoint by COM automation |
+| `src-tauri/src/ring.rs` | the ring's window, the mouse and keyboard hooks, its OLE drop target |
+| `src-tauri/src/files.rs` | file details and small pictures for the list |
+| `src/main/` | the window (React) |
+| `src/ring/` | the ring (plain TypeScript and SVG) |
+| `src/common/` | words in both languages, the Tailwind theme, icons, keys |
+
+The ring's window is made once and never hidden for real: it is «parked» with an empty window region,
+so WebView2 keeps it awake and it appears at once. It never takes the focus (Explorer's drag would
+break), it registers its own OLE drop target on itself and WebView2's children, and right after it
+shows it nudges the cursor by a pixel so OLE notices it at once.
+
+## Credits
+
+- The ring follows the behaviour of [Filee](https://github.com/KnifeLemon/Filee) (MIT); the code is
+  LuxMorph's own.
+- LuxMorph grew out of Lux, a personal assistant, and keeps its look; its sibling is
+  [LuxShot](https://github.com/timaTyannn/LuxShot).
+- [PDFium](https://pdfium.googlesource.com/pdfium/) through
+  [pdfium-render](https://github.com/ajrcarey/pdfium-render) and
+  [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries); see
+  [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Fonts: [Geologica](https://github.com/googlefonts/geologica) and [IBM Plex Mono](https://github.com/IBM/plex),
+  both under the SIL Open Font License 1.1 (`src/assets/fonts`).
+
+## License
+
+[MIT](LICENSE). PDFium and the fonts keep their own licences ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md));
+the exe carries their texts (Settings → Licences).
