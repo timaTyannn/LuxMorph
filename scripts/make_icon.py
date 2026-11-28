@@ -1,8 +1,10 @@
 """Draws LuxMorph's icon: the ring of formats (six sectors with even gaps, as the ring at the cursor)
-around Lux's four-point spark.
+around Lux's four-point spark. Small sizes (16 and 24 px, and the tray) lose the gaps: six gapped
+sectors that small read as a gear. There it is one thick ring with one light sector and the spark.
 
-Writes src-tauri/icons/icon-source.png (1024 px; `bun run tauri icon` makes the rest from it) and
-src-tauri/icons/tray.png (64 px, a thicker ring for the tray). Needs Pillow: `pip install pillow`.
+Writes src-tauri/icons/icon-source.png (1024 px; `bun run tauri icon` makes the PNGs from it), then
+src-tauri/icons/icon.ico again with the small drawing at 16 and 24 px, and src-tauri/icons/tray.png
+(64 px, the small drawing). Needs Pillow: `pip install pillow`.
 """
 import math
 from pathlib import Path
@@ -63,8 +65,30 @@ def draw(size: int, r_out: float, r_in: float, gap: float, star: float, radius: 
     return img.resize((size, size), Image.LANCZOS)
 
 
+def draw_small(size: int) -> Image.Image:
+    """No gaps: a thick ash ring, the lit sector in paper, a bigger spark."""
+    k = 8
+    s = size * k
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, s - 1, s - 1), radius=0.2 * s, fill=INK)
+    c = s / 2
+    r_out, r_in = 0.45 * s, 0.24 * s
+    d.ellipse((c - r_out, c - r_out, c + r_out, c + r_out), fill=ASH)
+    step = 2 * math.pi / 6
+    d.polygon(sector(c, c, r_out, r_in, 0.5 * step, 1.5 * step, 0.0001), fill=PAPER)
+    d.ellipse((c - r_in, c - r_in, c + r_in, c + r_in), fill=INK)
+    spark(d, c, c, 0.2 * s)
+    return img.resize((size, size), Image.LANCZOS)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    draw(1024, r_out=0.39, r_in=0.25, gap=0.035, star=0.15, radius=0.22, lit=1).save(OUT / "icon-source.png")
-    draw(64, r_out=0.44, r_in=0.25, gap=0.06, star=0.17, radius=0.2, lit=1).save(OUT / "tray.png")
+    big = draw(1024, r_out=0.39, r_in=0.25, gap=0.035, star=0.15, radius=0.22, lit=1)
+    big.save(OUT / "icon-source.png")
+    draw_small(64).save(OUT / "tray.png")
+    if "--ico" in __import__("sys").argv:
+        # after `bun run tauri icon`: the .ico again, small sizes from the small drawing
+        frames = [draw_small(16), draw_small(24)] + [big.resize((n, n), Image.LANCZOS) for n in (32, 48, 64, 256)]
+        frames[-1].save(OUT / "icon.ico", format="ICO", sizes=[(f.width, f.height) for f in frames], append_images=frames[:-1])
     print("written to", OUT)

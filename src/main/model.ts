@@ -16,6 +16,8 @@ export interface Row {
   dst?: string;
   error?: string;
   pages?: number;
+  /** The result's size once it is done. */
+  dstSize?: number;
   /** When its work began (Office's jobs show seconds, not a percent). */
   started?: number;
 }
@@ -75,7 +77,7 @@ export const lossless = (to: string): boolean => ["png", "ico", "bmp", "wav", "f
 /** The rows of a job start working. */
 export function startRows(rows: Row[], paths: string[], now: number): Row[] {
   const set = new Set(paths);
-  return rows.map((r) => (set.has(r.path) ? { ...r, status: "work", percent: 0, dst: undefined, error: undefined, pages: undefined, started: now } : r));
+  return rows.map((r) => (set.has(r.path) ? { ...r, status: "work", percent: 0, dst: undefined, dstSize: undefined, error: undefined, pages: undefined, started: now } : r));
 }
 
 /** `convert.progress` for one file. */
@@ -135,5 +137,5 @@ export function toRun(rows: Row[]): Row[] {
 
 /** After a format or «One PDF» changes, finished rows of those kinds wait again. */
 export function reopen(rows: Row[], kinds: Array<KindCode | null> | "all"): Row[] {
-  return rows.map((r) => ((kinds === "all" || kinds.includes(r.kind)) && r.status !== "work" ? { ...r, status: "wait", percent: 0, dst: undefined, error: undefined, pages: undefined } : r));
+  return rows.map((r) => ((kinds === "all" || kinds.includes(r.kind)) && r.status !== "work" ? { ...r, status: "wait", percent: 0, dst: undefined, dstSize: undefined, error: undefined, pages: undefined } : r));
 }

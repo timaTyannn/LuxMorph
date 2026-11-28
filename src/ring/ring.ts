@@ -91,7 +91,7 @@ let secsTimer = 0;
 let holdTimer = 0;
 let inside = false;
 
-const back = (): Sector[] => [{ id: "open", label: t("ringOpen"), ico: "convert" }];
+const back = (): Sector[] => [{ id: "open", label: t("ringOpen"), ico: "open" }];
 
 /** The Office program a job goes through («via Word»); empty when LuxMorph does it itself. */
 function officeOf(ks: string[], target: string): string {
@@ -156,7 +156,9 @@ function render(): void {
             label = `<text class="rg-fmt" x="${l.x.toFixed(1)}" y="${(l.y + (s.sub ? 1 : 5)).toFixed(1)}">${esc(s.label)}</text>`;
             if (s.sub) label += `<text class="rg-sub" x="${l.x.toFixed(1)}" y="${(l.y + 14).toFixed(1)}">${esc(s.sub)}</text>`;
           }
-          return `<g class="rg-s" style="--dx:${l.dx.toFixed(2)}px;--dy:${l.dy.toFixed(2)}px;--i:${i}"><path d="${sectorPath(i, n)}"/>${label}</g>`;
+          // one target fills the ring: it lights up but never moves (a push would lift the whole ring)
+          const push = n === 1 ? { dx: 0, dy: 0 } : l;
+          return `<g class="rg-s" style="--dx:${push.dx.toFixed(2)}px;--dy:${push.dy.toFixed(2)}px;--i:${i}"><path d="${sectorPath(i, n)}"/>${label}</g>`;
         })
         .join("")}
       </g>

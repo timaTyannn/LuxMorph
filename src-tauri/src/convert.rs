@@ -287,7 +287,7 @@ fn check_paths(paths: &[String], must_exist: bool) -> Result<Vec<String>, String
             return Err(t("Нужен полный путь к файлу", "A full path is needed").into());
         }
         if kind_of(p).is_none() {
-            return Err(format!("«{}» {}", file_name(p), t("не умею конвертировать", "is not a format I convert")));
+            return Err(format!("«{}» {}", file_name(p), t("не поддерживается", "is not supported")));
         }
         if must_exist && !Path::new(p).is_file() {
             return Err(format!("{} {}", t("Нет файла:", "No such file:"), file_name(p)));

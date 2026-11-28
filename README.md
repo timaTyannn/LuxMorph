@@ -22,7 +22,7 @@ it, runs winget to download FFmpeg).
   Transparency becomes white in JPEG.
 - **Video:** MP4, WebM, GIF, MOV, and the sound alone as MP3, WAV or M4A. MKV into MP4 copies the picture
   as it is when MP4 can hold it: seconds instead of minutes, and no loss.
-- **Sound:** MP3, WAV, OGG, FLAC, M4A, Opus.
+- **Audio:** MP3, WAV, OGG, FLAC, M4A, Opus.
 - **PDF:** pages into PNG or JPG (a folder «name (PNG)» for several pages), into DOCX through Word, and
   «One PDF»: PDFs and pictures joined in the order of the list (`Alt+↑↓` moves a file).
 - **Documents:** Word, Excel and PowerPoint files into PDF, DOC / RTF / ODT into DOCX, through the

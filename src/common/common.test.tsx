@@ -3,6 +3,7 @@
  * No browser: React components are rendered to markup on the server side.
  */
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { duration, extOf, baseName, dirName, files, getLang, kindCount, kindTitle, kindWords, KINDS, midEllipsis, missing, pages, plural, secs, setLang, size, t, when } from "./i18n.ts";
 import { chip, keyName, record, type KeyLike } from "./keys.ts";
@@ -14,6 +15,14 @@ const press = (code: string, mods: Partial<KeyLike> = {}): KeyLike => ({ code, c
 describe("the words", () => {
   test("every key has both languages and no middle dot", () => {
     expect(missing()).toEqual([]);
+  });
+  test("the program never speaks of itself as «I» (only Lux does)", () => {
+    const src = readFileSync(new URL("./i18n.ts", import.meta.url), "utf-8");
+    // the dictionary's strings, then «я» as a word (JS's \b knows no Cyrillic) and «I» as a word
+    const strings = src.match(/"[^"\n]*"/g) ?? [];
+    const russian = /(?<![а-яё])(?:я|умею|покажу|добавлю|склею|конвертирую|смотрю)(?![а-яё])/i;
+    const english = /\bI\b|\bI'll\b|\bmy\b/;
+    expect(strings.filter((x) => russian.test(x) || english.test(x))).toEqual([]);
   });
   test("the language switches and fills the gaps", () => {
     setLang("ru");
@@ -30,12 +39,12 @@ describe("the words", () => {
     setLang("ru");
     expect([pages(1), pages(3), pages(12)]).toEqual(["1 страница", "3 страницы", "12 страниц"]);
     expect([kindCount("image", 3), kindCount("doc", 1), kindCount("pdf", 2), kindCount("audio", 5)]).toEqual(["3 картинки", "1 документ", "2 PDF", "5 аудиофайлов"]);
-    expect(kindWords(["image", "audio"])).toBe("картинка и звук");
-    expect(kindWords(["image", "video", "audio"])).toBe("картинка, видео и звук");
+    expect(kindWords(["image", "audio"])).toBe("картинка и аудио");
+    expect(kindWords(["image", "video", "audio"])).toBe("картинка, видео и аудио");
     expect(kindWords(["doc"])).toBe("документ");
     setLang("en");
     expect([kindCount("image", 3), kindCount("video", 2), kindCount("image", 1)]).toEqual(["3 pictures", "2 video", "1 picture"]);
-    expect(kindWords(["image", "audio"])).toBe("picture and sound");
+    expect(kindWords(["image", "audio"])).toBe("picture and audio");
   });
   test("every kind has a title in both languages", () => {
     for (const lang of ["ru", "en"]) {

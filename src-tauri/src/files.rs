@@ -71,7 +71,9 @@ pub fn info(path: &str, engine: &Engine) -> Info {
     out
 }
 
-static CACHE: Mutex<Option<HashMap<(String, u32, Option<SystemTime>), Vec<u8>>>> = Mutex::new(None);
+/// A file (lower-case path), the side asked for and the file's time: its PNG.
+type ThumbKey = (String, u32, Option<SystemTime>);
+static CACHE: Mutex<Option<HashMap<ThumbKey, Vec<u8>>>> = Mutex::new(None);
 
 /// A PNG of the file at most `side` px across, or None (sound, a document, unreadable).
 pub fn thumb(path: &str, side: u32, engine: &Engine) -> Option<Vec<u8>> {

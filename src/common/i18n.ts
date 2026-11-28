@@ -17,9 +17,9 @@ const D = {
   // the drop zone
   dropTitle: ["Перетащи файлы сюда или нажми, чтобы выбрать", "Drop files here or click to choose"],
   dropKinds: ["КАРТИНКИ  ВИДЕО  АУДИО  PDF  ДОКУМЕНТЫ", "PICTURES  VIDEO  AUDIO  PDF  DOCUMENTS"],
-  dropRelease: ["Отпусти, добавлю {0}", "Release to add {0}"],
+  dropRelease: ["Отпусти, чтобы добавить {0}", "Release to add {0}"],
   dropRing: ["В любом окне: тащи файлы с зажатым {0}, у курсора откроется круг форматов.", "In any window: drag files holding {0} and a ring of formats opens at the cursor."],
-  dropSkipped: ["Не умею: {0}", "Not a format I convert: {0}"],
+  dropSkipped: ["Не поддерживается: {0}", "Not supported: {0}"],
   // the list
   clear: ["Очистить", "Clear"],
   remove: ["Убрать", "Remove"],
@@ -31,13 +31,13 @@ const D = {
   format: ["ФОРМАТ", "FORMAT"],
   allFiles: ["ВСЕ ФАЙЛЫ", "ALL FILES"],
   onePdf: ["Один PDF", "One PDF"],
-  onePdfLine: ["Склею по порядку, ALT+↑↓ меняет порядок.", "Joined in order, ALT+↑↓ moves a file."],
+  onePdfLine: ["Склеится по порядку списка. ALT+↑↓ двигает файл.", "Joined in the order of the list. ALT+↑↓ moves a file."],
   noTargets: ["Общего формата нет", "No common format"],
-  noFormatsYet: ["Добавь файлы, и я покажу форматы", "Add files and I will show the formats"],
-  needFfmpeg: ["Нужен FFmpeg: картинки, видео и звук конвертирует он.", "FFmpeg is needed: it converts pictures, video and sound."],
+  noFormatsYet: ["Добавь файлы, и здесь появятся форматы", "Add files to see the formats"],
+  needFfmpeg: ["Нужен FFmpeg: картинки, видео и аудио конвертирует он.", "FFmpeg is needed: it converts pictures, video and audio."],
   setUpFfmpeg: ["Настроить", "Set up"],
   quality: ["КАЧЕСТВО", "QUALITY"],
-  qualityLine: ["Выше, значит лучше и больше файл.", "Higher means better and bigger."],
+  qualityLine: ["Чем выше, тем лучше и тем больше файл.", "Higher is better and bigger."],
   where: ["КУДА", "WHERE"],
   near: ["Рядом с исходником", "Next to the source"],
   toFolder: ["В папку", "To a folder"],
@@ -48,10 +48,11 @@ const D = {
   convertN: ["Конвертировать {0}", "Convert {0}"],
   joinN: ["Склеить в один PDF", "Join into one PDF"],
   cancel: ["Отменить", "Cancel"],
+  retryN: ["Повторить {0}", "Retry {0}"],
   openFolder: ["Открыть папку", "Open folder"],
   summary: ["Готово {0} из {1}", "Done {0} of {1}"],
-  summaryErrors: ["{0}, ошибок: {1}", "{0}, errors: {1}"],
-  working: ["Конвертирую {0} из {1}", "Converting {0} of {1}"],
+  summaryErrors: ["{0}. Не вышло: {1}", "{0}. Failed: {1}"],
+  working: ["Конвертация {0} из {1}", "Converting {0} of {1}"],
   via: ["через {0}", "via {0}"],
   // «Recent»
   recent: ["НЕДАВНО", "RECENT"],
@@ -61,6 +62,7 @@ const D = {
   recentForget: ["Убрать из списка", "Remove from the list"],
   // the footer
   footConvert: ["КОНВЕРТИРОВАТЬ", "CONVERT"],
+  footRetry: ["ПОВТОРИТЬ", "RETRY"],
   footRemove: ["УБРАТЬ", "REMOVE"],
   footPick: ["ВЫБРАТЬ ФАЙЛЫ", "CHOOSE FILES"],
   footHide: ["В ТРЕЙ", "TO THE TRAY"],
@@ -68,12 +70,12 @@ const D = {
   footBack: ["НАЗАД", "BACK"],
   // the settings
   setTitle: ["настройки", "settings"],
-  setLead: ["Живёт в трее. Окно открывается клавишей, из круга у курсора или из трея.", "Lives in the tray. The window opens with a key, from the ring or from the tray."],
-  engines: ["ЧЕМ КОНВЕРТИРУЮ", "ENGINES"],
+  setLead: ["Работает в трее: окно открывается клавишей, из круга у курсора или по значку.", "Runs in the tray: the window opens with a key, from the ring or from the icon."],
+  engines: ["ЧТО КОНВЕРТИРУЕТ", "WHAT CONVERTS"],
   ffFound: ["FFmpeg {0}", "FFmpeg {0}"],
-  ffFoundLine: ["Картинки, видео и звук.", "Pictures, video and sound."],
+  ffFoundLine: ["Картинки, видео и аудио.", "Pictures, video and audio."],
   ffMissing: ["FFmpeg не найден", "FFmpeg not found"],
-  ffMissingLine: ["Без него не работают картинки, видео и звук. PDF и документы работают.", "Without it pictures, video and sound do not work. PDF and documents do."],
+  ffMissingLine: ["Без него не работают картинки, видео и аудио. PDF и документы работают.", "Without it pictures, video and audio do not work. PDF and documents do."],
   ffInstall: ["Установить через winget", "Install with winget"],
   ffInstallLine: ["Откроется окно winget, после установки вернись сюда.", "A winget window opens; come back here when it is done."],
   ffPick: ["Указать ffmpeg.exe", "Point to ffmpeg.exe"],
@@ -84,8 +86,12 @@ const D = {
   pdfOkLine: ["Страницы PDF в картинки и «Один PDF». Встроен.", "PDF pages into pictures and «One PDF». Built in."],
   pdfFail: ["PDFium не загрузился", "PDFium did not load"],
   office: ["Microsoft Office", "Microsoft Office"],
-  officeLine: ["Документы, таблицы и презентации в PDF, PDF в DOCX.", "Documents, sheets and slides into PDF, PDF into DOCX."],
-  officeNone: ["Нет Word, Excel и PowerPoint: документы не конвертирую.", "No Word, Excel or PowerPoint: documents are not converted."],
+  officeWord: ["документы в PDF, PDF в DOCX", "documents into PDF, PDF into DOCX"],
+  officeExcel: ["таблицы в PDF", "sheets into PDF"],
+  officePowerPoint: ["презентации в PDF", "slides into PDF"],
+  officeLine: ["Конвертирует {0}.", "Converts {0}."],
+  officeMissing: ["{0} не найден: {1} не конвертируются.", "{0} not found: {1} are not converted."],
+  officeNone: ["Нет Word, Excel и PowerPoint: документы не конвертируются.", "No Word, Excel or PowerPoint: documents are not converted."],
   ring: ["КРУГ У КУРСОРА", "RING AT THE CURSOR"],
   ringOn: ["Держи клавишу и тащи файлы", "Hold the key and drag files"],
   ringLine: ["Тащишь файлы из Проводника, с рабочего стола или из браузера, жмёшь клавишу, бросаешь на формат.", "Drag files from Explorer, the desktop or a browser, press the key, drop on a format."],
@@ -102,18 +108,21 @@ const D = {
   language: ["Язык", "Language"],
   langAuto: ["Как в Windows", "System"],
   about: ["О ПРОГРАММЕ", "ABOUT"],
-  aboutLine: ["Открытый код, лицензия MIT. FFmpeg не входит в LuxMorph.", "Open source, MIT licence. FFmpeg is not part of LuxMorph."],
+  aboutLine: ["Открытый код, лицензия MIT. FFmpeg не входит в LuxMorph и ставится отдельно.", "Open source, MIT licence. FFmpeg is not part of LuxMorph and is installed separately."],
+  source: ["Исходный код", "Source code"],
+  licensesLine: ["PDFium (BSD-3), шрифты Geologica и IBM Plex Mono (OFL 1.1)", "PDFium (BSD-3), the Geologica and IBM Plex Mono fonts (OFL 1.1)"],
   licenses: ["Лицензии", "Licences"],
-  errorTitle: ["Не получилось", "Something went wrong"],
+  licensesOpen: ["Открыть", "Open"],
+  errorTitle: ["Не получилось", "Didn't work"],
   // the ring
-  ringLooking: ["Смотрю файлы", "Reading the files"],
+  ringLooking: ["Проверка файлов", "Checking the files"],
   ringDrop: ["Брось на формат", "Drop on a format"],
   ringDropAll: ["брось на круг", "drop on the ring"],
   ringMore: ["ещё", "more"],
   ringFormats: ["форматы", "formats"],
   ringOther: ["другие действия", "other actions"],
-  ringBusy: ["Ещё конвертирую", "Still converting"],
-  ringJoin: ["склею по порядку", "joined in order"],
+  ringBusy: ["Конвертация ещё идёт", "Still converting"],
+  ringJoin: ["склеится по порядку", "joined in order"],
   ringPerPage: ["{0}, по странице", "{0}, a page each"],
   ringNearOne: ["рядом с файлом", "next to the file"],
   ringNearMany: ["рядом с файлами", "next to the files"],
@@ -122,7 +131,7 @@ const D = {
   ringOf: ["{0} из {1}", "{0} of {1}"],
   ringAndMore: ["и ещё {0}", "and {0} more"],
   ringPartly: ["{0} не вышло: {1}", "{0} failed: {1}"],
-  ringFailed: ["Не получилось", "Did not work"],
+  ringFailed: ["Не получилось", "Didn't work"],
   ringSilent: ["LuxMorph не отвечает", "LuxMorph does not answer"],
   ringSound: ["ЗВУК", "SOUND"],
 } as const;
@@ -205,8 +214,8 @@ export function kindCount(kind: KindCode, n: number): string {
 
 /** «картинка и звук» for the ring's «no common format». */
 export function kindWords(kinds: KindCode[]): string {
-  const ru: Record<KindCode, string> = { image: "картинка", gif: "GIF", video: "видео", audio: "звук", pdf: "PDF", doc: "документ", sheet: "таблица", slides: "презентация" };
-  const en: Record<KindCode, string> = { image: "picture", gif: "GIF", video: "video", audio: "sound", pdf: "PDF", doc: "document", sheet: "sheet", slides: "slides" };
+  const ru: Record<KindCode, string> = { image: "картинка", gif: "GIF", video: "видео", audio: "аудио", pdf: "PDF", doc: "документ", sheet: "таблица", slides: "презентация" };
+  const en: Record<KindCode, string> = { image: "picture", gif: "GIF", video: "video", audio: "audio", pdf: "PDF", doc: "document", sheet: "sheet", slides: "slides" };
   const words = [...new Set(kinds.map((k) => (lang === "ru" ? ru : en)[k]))];
   if (words.length < 2) return words[0] ?? "";
   return `${words.slice(0, -1).join(", ")} ${lang === "ru" ? "и" : "and"} ${words[words.length - 1]}`;

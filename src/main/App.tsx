@@ -168,6 +168,16 @@ export function App() {
     });
   }, [rows]);
 
+  // the results' sizes, for «HEIC 1,1 МБ → JPG 0,4 МБ»
+  useEffect(() => {
+    const dsts = rows.filter((r) => r.status === "done" && r.dst && r.dstSize === undefined && !(r.pages && r.pages > 1)).map((r) => r.dst as string);
+    if (!dsts.length) return;
+    void call<Info[]>("file_info", { paths: [...new Set(dsts)] }).then((infos) => {
+      const by = new Map(infos.map((i) => [i.path, i.size]));
+      setRows((rs) => rs.map((r) => (r.dst && by.has(r.dst) && r.dstSize === undefined ? { ...r, dstSize: by.get(r.dst) } : r)));
+    });
+  }, [rows]);
+
   // ------------------------------------------------------------ running
 
   const targetOf = useCallback((g: Group): string | null => chosen(view?.settings.to[g.kind], offered[g.kind] ?? []), [view, offered]);
@@ -266,6 +276,7 @@ export function App() {
   const s = view.settings;
   const sum = summary(rows);
   const pending = toRun(rows).length;
+  const retrying = pending > 0 && !merge && toRun(rows).every((r) => r.status === "error");
   const lossy = merge ? false : grouped.some((g) => {
     const to = targetOf(g);
     return to !== null && !lossless(to);
@@ -284,6 +295,9 @@ export function App() {
       const first = rows.find((r) => r.dst)?.dst;
       if (first) void call("reveal_path", { path: first }).catch((e) => setError(String(e)));
     };
+  } else if (retrying) {
+    mainLabel = t("retryN", files(pending));
+    mainAction = () => void run();
   } else {
     mainLabel = merge ? t("joinN") : rows.length ? t("convertN", files(pending || rows.length)) : t("convertN", "").trim();
     mainAction = () => void run();
@@ -325,7 +339,7 @@ export function App() {
             <h1 className="m-0 text-[28px] leading-[34px] font-semibold tracking-[-0.01em]">
               LuxMorph <span className="font-normal text-ash">{t("subtitle")}</span>
             </h1>
-            <p className="mt-1.5 mb-4 text-[13px] leading-[19px] text-ash">{t("lead")}</p>
+            <p className="mt-1.5 mb-4 text-[13px] leading-[19px] text-ash [text-wrap:balance]">{t("lead")}</p>
             <DropZone big={!rows.length} dragging={dragging} ringKey={s.ring ? ringKey : ""} onPick={() => void pick()} />
             {note ? <p className="mt-2 mb-0 truncate text-[12px] text-ash">{note}</p> : null}
             {rows.length ? (
@@ -347,8 +361,9 @@ export function App() {
             ) : null}
           </section>
 
-          <aside className="flex w-[340px] flex-none flex-col border-l border-l1 bg-ink0/85 px-[22px] pt-5 pb-4">
-            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <aside className="flex w-[340px] flex-none flex-col border-l border-l1 bg-ink0/85">
+            <div className="relative min-h-0 flex-1">
+            <div className="h-full overflow-y-auto pt-5 pr-3 pb-6 pl-[22px] [scrollbar-gutter:stable]">
               <Label>{t("format")}</Label>
               {!rows.length ? <p className="mt-0 text-[12px] text-ash">{t("noFormatsYet")}</p> : null}
               {mergeOk ? (
@@ -415,12 +430,16 @@ export function App() {
                 </div>
               </Section>
             </div>
+            {/* what is cut at the bottom reads as more to scroll, not as a broken layout */}
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-ink0 to-transparent" />
+            </div>
 
+            <div className="flex-none border-t border-l1 px-[22px] pt-3.5 pb-4">
             <button
               type="button"
               disabled={!rows.length}
               onClick={mainAction}
-              className={`mt-3 flex h-12 flex-none items-center justify-center gap-3 text-[15px] font-medium transition-[background,transform] duration-150 active:scale-[0.99] disabled:cursor-default disabled:opacity-40 ${sum.working ? "border border-l2 text-ash hover:text-paper" : "bg-paper text-ink0 hover:bg-[#f6f2ec]"}`}
+              className={`flex h-12 w-full flex-none items-center justify-center gap-3 text-[15px] font-medium transition-[background,transform] duration-150 active:scale-[0.99] disabled:cursor-default disabled:opacity-40 ${sum.working ? "border border-l2 text-ash hover:text-paper" : "bg-paper text-ink0 hover:bg-[#f6f2ec]"}`}
             >
               {sum.working ? <Kc label="ESC" variant="ghost" /> : <Kc label="ENTER" variant="ink" />}
               <span>{mainLabel}</span>
@@ -428,6 +447,7 @@ export function App() {
             <p className={`mt-2.5 mb-0 min-h-[18px] text-[12px] ${error ? "text-signal" : "text-ash"}`}>
               {error || (sum.working ? t("working", Math.min(sum.total, sum.done + sum.errors + 1), sum.total) : sum.done || sum.errors ? (sum.errors ? t("summaryErrors", t("summary", sum.done, sum.total), sum.errors) : t("summary", sum.done, sum.total)) : "")}
             </p>
+            </div>
           </aside>
         </main>
       )}
@@ -435,7 +455,7 @@ export function App() {
       <footer className="flex h-10 flex-none items-center gap-[22px] border-t border-l1 pr-7 pl-9">
         {tab === "convert" ? (
           <>
-            {rows.length ? <KeyButton keys={["ENTER"]} label={merge ? t("joinN") : t("footConvert")} /> : null}
+            {rows.length ? <KeyButton keys={["ENTER"]} label={merge ? t("joinN") : retrying ? t("footRetry") : t("footConvert")} /> : null}
             {rows.length ? <KeyButton keys={["DEL"]} label={t("footRemove")} /> : null}
             {merge ? <KeyButton keys={["ALT", "↑", "↓"]} label={t("footOrder")} /> : null}
             <KeyButton keys={["CTRL+O"]} label={t("footPick")} />
@@ -569,6 +589,8 @@ function FileRow(props: {
   const meta: string[] = [];
   if (r.kind) meta.push(extOf(r.path));
   if (info?.size) meta.push(size(info.size));
+  // done: what it became and how big, rather than the source's picture size
+  const done = r.status === "done" && r.dst && r.dstSize !== undefined && !merge;
   if (info?.width && info?.height && r.kind !== "audio") meta.push(`${info.width} × ${info.height}`);
   if (info?.seconds) meta.push(duration(info.seconds));
   if (info?.pages && info.pages > 1) meta.push(pages(info.pages));
@@ -593,7 +615,7 @@ function FileRow(props: {
             {r.error || t("error")}
           </i>
         ) : (
-          <i className="truncate font-mono text-[11px] text-ash not-italic">{meta.join("   ")}</i>
+          <i className="truncate font-mono text-[11px] text-ash not-italic">{done ? `${meta.slice(0, 2).join(" ")}  →  ${extOf(r.dst ?? "")} ${size(r.dstSize ?? 0)}` : meta.join("   ")}</i>
         )}
       </span>
       <span className="flex w-[104px] flex-none items-center justify-end gap-2 font-mono text-[11px]">
@@ -713,7 +735,7 @@ function KindRow({ kind, count, targets, value, onPick }: { kind: KindCode; coun
       </div>
       {targets.length ? (
         <div className="flex flex-wrap gap-1.5">
-          {targets.map((to) => (
+          {(kind === "video" ? targets.filter((x) => !SOUND.has(x)) : targets).map((to) => (
             <button
               key={to}
               type="button"
@@ -724,11 +746,38 @@ function KindRow({ kind, count, targets, value, onPick }: { kind: KindCode; coun
               {to.toUpperCase()}
             </button>
           ))}
+          {kind === "video" && targets.some((x) => SOUND.has(x)) ? (
+            <>
+              <span className="basis-full" />
+              <span className="flex h-8 w-[56px] items-center text-[9px] font-medium tracking-[0.14em] text-ash">{t("ringSound")}</span>
+              {targets
+                .filter((x) => SOUND.has(x))
+                .map((to) => (
+                  <Chip key={to} to={to} on={value === to} title={kindCount(kind, count)} onPick={onPick} />
+                ))}
+            </>
+          ) : null}
         </div>
       ) : (
         <div className="text-[12px] text-ash">{t("noTargets")}</div>
       )}
     </div>
+  );
+}
+
+/** A video's sound alone: MP3, WAV, M4A (the ring signs them «ЗВУК» too). */
+const SOUND = new Set(["mp3", "wav", "m4a"]);
+
+function Chip({ to, on, title, onPick }: { to: string; on: boolean; title: string; onPick: (to: string) => void }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={() => onPick(to)}
+      className={`h-8 w-[56px] border font-mono text-[11px] font-semibold tracking-[0.06em] transition-colors ${on ? "border-paper bg-paper text-ink0" : "border-l2 text-ash hover:border-ash hover:text-paper"}`}
+    >
+      {to.toUpperCase()}
+    </button>
   );
 }
 

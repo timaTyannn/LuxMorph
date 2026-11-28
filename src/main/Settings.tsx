@@ -79,8 +79,8 @@ export function SettingsTab(props: { view: View; show: (v: View | null) => void;
   else keyChip = <Kc label={t("keyNone")} variant="ghost" />;
 
   return (
-    <main className="flex min-h-0 flex-1 gap-8 pt-6 pr-7 pb-[18px] pl-9">
-      <section className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+    <main className="flex min-h-0 flex-1">
+      <section className="flex min-w-0 flex-1 flex-col overflow-y-auto pt-6 pr-8 pb-[18px] pl-9">
         <h1 className="m-0 text-[28px] leading-[34px] font-semibold tracking-[-0.01em]">
           LuxMorph <span className="font-normal text-ash">{t("setTitle")}</span>
         </h1>
@@ -100,10 +100,18 @@ export function SettingsTab(props: { view: View; show: (v: View | null) => void;
         {!e.ffmpeg ? <p className="mt-0 mb-2 pl-[60px] text-[12px] text-ash">{e.winget ? t("ffInstallLine") : t("ffNoWinget")}</p> : null}
 
         <Engine ok={e.pdf} icon="pdf" title={e.pdf ? t("pdfOk") : t("pdfFail")} line={t("pdfOkLine")} />
-        <Engine ok={e.office.length > 0} icon="doc" title={e.office.length ? `${t("office")}: ${e.office.join(", ")}` : t("office")} line={e.office.length ? t("officeLine") : t("officeNone")} />
+        <Engine ok={e.office.length > 0} icon="doc" title={e.office.length ? `${t("office")}: ${e.office.join(", ")}` : t("office")} line={e.office.length ? t("officeLine", officeWhat(e.office)) : t("officeNone")}>
+          {e.office.length
+            ? OFFICE.filter(([app]) => !e.office.includes(app)).map(([app, key]) => (
+                <span key={app} className="text-[12px] text-ash">
+                  {t("officeMissing", app, t(key))}
+                </span>
+              ))
+            : null}
+        </Engine>
       </section>
 
-      <aside className="flex w-[380px] flex-none flex-col overflow-y-auto border border-l1 bg-ink0/85 px-[22px] pt-[18px] pb-4">
+      <aside className="flex w-[340px] flex-none flex-col overflow-y-auto border-l border-l1 bg-ink0/85 pt-5 pr-3 pb-4 pl-[22px] [scrollbar-gutter:stable]">
         <div className="pb-3.5">
           <Label>{t("ring")}</Label>
           <div className="flex items-center justify-between gap-3">
@@ -164,15 +172,40 @@ export function SettingsTab(props: { view: View; show: (v: View | null) => void;
         <Section>
           <Label>{t("about")}</Label>
           <p className="mt-0 mb-2 text-[12px] leading-[17px] text-ash">{t("aboutLine")}</p>
-          <div className="flex gap-4">
-            <LinkButton onClick={() => void call("licenses_open").catch((x) => setError(String(x)))}>{t("licenses")}</LinkButton>
+          <AboutRow label={t("source")}>
             <LinkButton onClick={() => void call("open_path", { path: "https://github.com/timaTyannn/LuxMorph" }).catch((x) => setError(String(x)))}>github.com/timaTyannn/LuxMorph</LinkButton>
-          </div>
+          </AboutRow>
+          <AboutRow label={t("licenses")}>
+            <LinkButton onClick={() => void call("licenses_open").catch((x) => setError(String(x)))}>{t("licensesOpen")}</LinkButton>
+          </AboutRow>
+          <p className="mt-1 mb-0 text-[11px] leading-[16px] text-ash">{t("licensesLine")}</p>
         </Section>
         <div className="flex-1" />
         {error ? <p className="mt-2 mb-0 text-[12px] text-signal">{error}</p> : null}
       </aside>
     </main>
+  );
+}
+
+/** Office's programs and what each of them converts (the line is made of the ones found). */
+const OFFICE: Array<[string, "officeWord" | "officeExcel" | "officePowerPoint"]> = [
+  ["Word", "officeWord"],
+  ["Excel", "officeExcel"],
+  ["PowerPoint", "officePowerPoint"],
+];
+
+function officeWhat(found: string[]): string {
+  return OFFICE.filter(([app]) => found.includes(app))
+    .map(([, key]) => t(key))
+    .join(", ");
+}
+
+function AboutRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-[26px] items-center justify-between gap-3 text-[12px]">
+      <span className="text-paper">{label}</span>
+      {children}
+    </div>
   );
 }
 

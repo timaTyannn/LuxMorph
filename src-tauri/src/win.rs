@@ -1,26 +1,7 @@
-//! Small pieces of Windows: known folders, the folder and «Save as» dialogs, opening a folder in
-//! Explorer, starting with Windows (the `Run` key), one running copy, the local time for file names.
+//! Small pieces of Windows: known folders, the folder and file dialogs, Explorer, winget, starting with
+//! Windows (the `Run` key), one running copy.
 
 use std::path::{Path, PathBuf};
-
-/// The local time as «2026-11-28 14.32.05» (file names sort by it; no «:» in Windows names).
-pub fn stamp() -> String {
-    #[cfg(windows)]
-    {
-        // SAFETY: a plain call filling a SYSTEMTIME.
-        let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
-        format_stamp(t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
-    }
-    #[cfg(not(windows))]
-    {
-        let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        s.to_string()
-    }
-}
-
-pub fn format_stamp(y: u16, mo: u16, d: u16, h: u16, mi: u16, s: u16) -> String {
-    format!("{y:04}-{mo:02}-{d:02} {h:02}.{mi:02}.{s:02}")
-}
 
 // ------------------------------------------------------------------ known folders
 
@@ -327,12 +308,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stamps_sort_and_have_no_colons() {
-        assert_eq!(format_stamp(2026, 11, 28, 9, 5, 7), "2026-11-28 09.05.07");
-        assert!(!format_stamp(2026, 1, 2, 3, 4, 5).contains(':'));
-    }
-
-    #[test]
     fn known_folders_read_like_explorer() {
         let known = vec![(PathBuf::from("C:\\Users\\u\\Pictures"), "Изображения"), (PathBuf::from("C:\\Users\\u\\Videos"), "Видео")];
         assert_eq!(human_path(Path::new("C:\\Users\\u\\Pictures\\LuxMorph"), &known), "Изображения\\LuxMorph");
@@ -349,14 +324,6 @@ mod tests {
             assert!(!k.label().is_empty());
         }
         assert!(known_folders().iter().any(|(p, _)| *p == pictures));
-        let s = stamp();
-        assert_eq!(s.len(), 19, "{s}");
-        assert!(s.chars().enumerate().all(|(i, c)| match i {
-            4 | 7 => c == '-',
-            10 => c == ' ',
-            13 | 16 => c == '.',
-            _ => c.is_ascii_digit(),
-        }), "{s}");
     }
 
     #[test]

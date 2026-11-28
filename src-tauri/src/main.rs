@@ -383,9 +383,11 @@ async fn on_main<T: Send + 'static>(app: &AppHandle, f: impl FnOnce() -> T + Sen
 
 // ---------------------------------------------------------------- commands: the window
 
+/// Async: the first call may still be looking for FFmpeg (a few hundred ms off the main thread).
 #[tauri::command]
-fn app_view(app: AppHandle) -> View {
-    view(&app)
+async fn app_view(app: AppHandle) -> View {
+    let a = app.clone();
+    tauri::async_runtime::spawn_blocking(move || view(&a)).await.unwrap_or_else(|_| view(&app))
 }
 
 #[tauri::command]
@@ -394,9 +396,11 @@ fn app_quit(app: AppHandle) {
     app.exit(0);
 }
 
-/// `patch`: the fields to change, e.g. `{"quality": 70}` or `{"to": {"audio": "ogg"}}`.
+/// `patch`: the fields to change, e.g. `{"quality": 70}` or `{"to": {"audio": "ogg"}}`. Async: turning
+/// the ring on makes its window, and a window must not be made from a sync command (it would wait for
+/// the main thread the command is holding).
 #[tauri::command]
-fn settings_set(app: AppHandle, patch: Value) -> Result<View, String> {
+async fn settings_set(app: AppHandle, patch: Value) -> Result<View, String> {
     change(&app, &patch)?;
     Ok(view(&app))
 }
@@ -475,7 +479,7 @@ async fn files_pick(app: AppHandle, window: WebviewWindow) -> Result<Vec<String>
     {
         let owner = owner_hwnd(&window);
         let all: Vec<String> = formats::Kind::ALL.iter().flat_map(|k| k.exts().iter().map(|e| format!("*.{e}"))).collect();
-        let filter = vec![(i18n::t("Что умею конвертировать", "Files I convert").to_owned(), all.join(";")), (i18n::t("Все файлы", "All files").to_owned(), "*.*".to_owned())];
+        let filter = vec![(i18n::t("Поддерживаемые файлы", "Supported files").to_owned(), all.join(";")), (i18n::t("Все файлы", "All files").to_owned(), "*.*".to_owned())];
         on_main(&app, move || win::pick_files(owner.map(|h| windows::Win32::Foundation::HWND(h as *mut _)), None, &filter, true)).await?
     }
     #[cfg(not(windows))]
@@ -581,11 +585,13 @@ fn ring_log(level: String, text: String) {
     ring::page_log(&level, &text);
 }
 
-/// The ring's «Open in LuxMorph» (or an error's «try again»): the window with these files.
+/// The ring's «Open in LuxMorph» (or an error's «try again»): the window with these files. Async, for
+/// the same reason as `settings_set`; the window is made on the main thread.
 #[tauri::command]
-fn ring_open(app: AppHandle, paths: Vec<String>) {
+async fn ring_open(app: AppHandle, paths: Vec<String>) {
     ring::hide(&app, "opened in the window");
-    open_main(&app, paths);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || open_main(&handle, paths));
 }
 
 /// What the shell's tests share: a mock LuxMorph (tauri's mock runtime, no window) and a turn lock for

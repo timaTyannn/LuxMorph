@@ -16,8 +16,10 @@ export const ICONS: Record<string, IconData> = {
   sheet: { w: 16, h: 16, d: "M2 2.5H14V13.5H2ZM2 6H14M2 9.75H14M6.5 2.5V13.5" },
   slides: { w: 16, h: 16, d: "M1.5 2.5H14.5V10.5H1.5ZM8 10.5V12.5M5.5 14.5L8 12.5 10.5 14.5M4.5 8L6.75 5.75 8.75 7.25 11.5 4.5" },
   merge: { w: 16, h: 16, d: "M6 1.5H11.5L14 4V11.5M3.5 4H9L11.5 6.5V14.5H3.5ZM5.5 9.5H9.5M5.5 12H8" },
-  // the converter (two arrows going round) and the window opened from the ring
+  // the converter: two arrows going round
   convert: { w: 16, h: 16, d: "M13.5 7A5.5 5.5 0 0 0 3.6 4.6M2.5 9A5.5 5.5 0 0 0 12.4 11.4M3.2 1.8V4.9H6.3M12.8 14.2V11.1H9.7" },
+  // «Open in LuxMorph»: a square with an arrow out of its corner (DesignHub, 28.11)
+  open: { w: 16, h: 16, d: "M7 2.5H2.5V13.5H13.5V9M9.5 2.5H13.5V6.5M13.5 2.5L7.5 8.5" },
   // a file going down into a tray (the drop zone, 24 across)
   drop: { w: 22, h: 22, d: "M11 1V13M6.5 8.5L11 13 15.5 8.5M1 14V20H21V14" },
   folder: { w: 13, h: 10.5, d: "M0 0H4.5L6 1.5H13V10.5H0Z" },

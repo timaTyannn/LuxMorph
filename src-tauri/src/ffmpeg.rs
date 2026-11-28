@@ -262,7 +262,7 @@ pub fn args(src: &Path, dst: &Path, to: &str, quality: u32, kind: Kind, caps: &C
                 push(&["-strict", "-2"]);
             }
         }
-        other => return Err(format!("{} {}", t("Не умею в", "Cannot make"), other.to_uppercase())),
+        other => return Err(format!("{} {}", t("Не поддерживается формат", "Not supported:"), other.to_uppercase())),
     }
     a.push(dst.to_string_lossy().into_owned());
     Ok(a)

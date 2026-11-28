@@ -228,17 +228,8 @@
   }
 }
 
-/* thin dark scrollbars, as the hub's */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-l2);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-ash);
+/* thin dark scrollbars, as the hub's (the standard properties: Chromium then ignores ::-webkit-scrollbar) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-l2) transparent;
 }

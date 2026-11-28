@@ -42,6 +42,7 @@ impl Kind {
         }
     }
 
+    #[cfg(test)]
     pub fn from_code(code: &str) -> Option<Kind> {
         Kind::ALL.into_iter().find(|k| k.code() == code)
     }
@@ -112,11 +113,6 @@ impl Office {
 /// Every target in one stable order; `merge` («One PDF») is not an extension.
 pub const TARGET_ORDER: [&str; 19] =
     ["png", "jpg", "webp", "avif", "ico", "bmp", "mp4", "webm", "gif", "mov", "mp3", "wav", "ogg", "flac", "m4a", "opus", "pdf", "docx", "merge"];
-
-/// Targets without loss: the quality slider means nothing for them.
-pub fn lossless(to: &str) -> bool {
-    matches!(to, "png" | "ico" | "bmp" | "wav" | "flac" | "docx" | "merge")
-}
 
 pub fn ext_of(path: &str) -> String {
     Path::new(path).extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
@@ -346,11 +342,5 @@ mod tests {
         std::fs::create_dir_all(dir.join("photo (PNG)")).unwrap();
         assert_eq!(unique_dir(&dir, "photo (PNG)"), dir.join("photo (PNG) 2"));
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn lossless_targets_hide_the_quality() {
-        assert!(lossless("png") && lossless("flac") && lossless("wav"));
-        assert!(!lossless("jpg") && !lossless("mp4") && !lossless("mp3"));
     }
 }
