@@ -10,6 +10,7 @@ import { Icon, Kc } from "../common/ui.tsx";
 import { call, type View } from "./api.ts";
 import { Check, Label, LinkButton, Section } from "./parts.tsx";
 import { Programs } from "./Programs.tsx";
+import { RING_KEYS, ringKeys, toggleRingKey } from "./model.ts";
 
 type Listening = { live: string; note: string } | null;
 
@@ -121,17 +122,22 @@ export function SettingsTab(props: { view: View; show: (v: View | null) => void;
             <Check checked={s.ring} label={t("ringOn")} onChange={(v) => void change({ ring: v })} />
           </div>
           <div className={`mt-2 flex gap-1.5 ${s.ring ? "" : "opacity-50"}`}>
-            {(["ctrl", "alt", "shift"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => void change({ ring_key: k })}
-                className={`h-7 w-16 border font-mono text-[11px] font-semibold tracking-[0.06em] transition-colors ${s.ring_key === k ? "border-paper bg-paper text-ink0" : "border-l2 text-ash hover:border-ash hover:text-paper"}`}
-              >
-                {k.toUpperCase()}
-              </button>
-            ))}
+            {RING_KEYS.map((k) => {
+              const on = ringKeys(s.ring_key).includes(k);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => void change({ ring_key: toggleRingKey(s.ring_key, k) })}
+                  className={`h-7 w-16 border font-mono text-[11px] font-semibold tracking-[0.06em] transition-colors ${on ? "border-paper bg-paper text-ink0" : "border-l2 text-ash hover:border-ash hover:text-paper"}`}
+                >
+                  {k.toUpperCase()}
+                </button>
+              );
+            })}
           </div>
+          <p className="mt-2 mb-0 text-[12px] leading-[17px] text-ash">{t("ringKeysLine")}</p>
           <p className="mt-2 mb-0 text-[12px] leading-[17px] text-ash">{t("ringLine")}</p>
           <p className="mt-1 mb-0 text-[12px] leading-[17px] text-ash">{t("ringFlip")}</p>
         </div>

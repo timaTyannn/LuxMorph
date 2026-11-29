@@ -74,7 +74,7 @@ mod imp {
     use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
     use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
     use windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, EVENT_SYSTEM_FOREGROUND, EnumWindows, GA_ROOT, GW_OWNER, GWL_EXSTYLE, GetAncestor, GetForegroundWindow, GetMessageW, GetWindow, GetWindowLongPtrW,
+        DispatchMessageW, EVENT_SYSTEM_FOREGROUND, EnumChildWindows, EnumWindows, GA_ROOT, GW_OWNER, GWL_EXSTYLE, GetAncestor, GetForegroundWindow, GetMessageW, GetWindow, GetWindowLongPtrW,
         GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, MSG, TranslateMessage, WINEVENT_OUTOFCONTEXT, WS_EX_TOOLWINDOW, WindowFromPoint,
     };
     use windows::core::{BOOL, PWSTR};
@@ -84,15 +84,53 @@ mod imp {
     static HELD_BACK: AtomicBool = AtomicBool::new(false);
     static LAST: Mutex<Option<String>> = Mutex::new(None);
 
-    /// The exe of the process that owns `hwnd`, lower-case; None when Windows does not tell (elevated).
-    pub fn exe_of(hwnd: HWND) -> Option<String> {
+    fn pid_of(hwnd: HWND) -> u32 {
         let mut pid = 0u32;
-        // SAFETY: plain queries; the process handle is closed before leaving.
-        unsafe {
-            GetWindowThreadProcessId(hwnd, Some(&mut pid));
-            if pid == 0 {
-                return None;
+        // SAFETY: a plain query into our own u32.
+        unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+        pid
+    }
+
+    /// The exe of the program that owns `hwnd`, lower-case; None when Windows does not tell (elevated).
+    /// A Store app's window belongs to ApplicationFrameHost.exe: the app is the process of its first
+    /// child window of another process (as LuxShot does, 29.11).
+    pub fn exe_of(hwnd: HWND) -> Option<String> {
+        let pid = pid_of(hwnd);
+        let exe = exe_of_pid(pid)?;
+        if exe != "applicationframehost.exe" {
+            return Some(exe);
+        }
+        Some(app_inside(hwnd, pid).and_then(exe_of_pid).unwrap_or(exe))
+    }
+
+    /// The process of the first child window that is not the frame's own.
+    fn app_inside(frame: HWND, frame_pid: u32) -> Option<u32> {
+        struct Find {
+            frame_pid: u32,
+            found: Option<u32>,
+        }
+        unsafe extern "system" fn each(hwnd: HWND, data: LPARAM) -> BOOL {
+            // SAFETY: `data` is the `Find` below, alive for the whole enumeration.
+            let find = unsafe { &mut *(data.0 as *mut Find) };
+            let pid = pid_of(hwnd);
+            if pid != 0 && pid != find.frame_pid {
+                find.found = Some(pid);
+                return BOOL(0);
             }
+            BOOL(1)
+        }
+        let mut find = Find { frame_pid, found: None };
+        // SAFETY: the callback only reads windows and writes `find`, which outlives the call.
+        let _ = unsafe { EnumChildWindows(Some(frame), Some(each), LPARAM(&mut find as *mut Find as isize)) };
+        find.found
+    }
+
+    fn exe_of_pid(pid: u32) -> Option<String> {
+        if pid == 0 {
+            return None;
+        }
+        // SAFETY: limited query rights only; the process handle is closed before leaving.
+        unsafe {
             let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
             let mut buf = [0u16; 1024];
             let mut len = buf.len() as u32;

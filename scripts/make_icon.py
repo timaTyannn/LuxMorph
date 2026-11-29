@@ -1,17 +1,17 @@
 """Draws LuxMorph's icon: the ring of formats (six sectors with even gaps, as the ring at the cursor)
-around Lux's four-point spark. Small sizes (16 and 24 px, and the tray) lose the gaps: six gapped
-sectors that small read as a gear. There it is one thick ring with one light sector and the spark.
+around Lux's four-point spark, on nothing (no plate under it: the owner, 29.11). Small sizes (16 and
+24 px, and the tray) lose the gaps: six gapped sectors that small read as a gear. There it is one thick
+ring with one light sector and the spark.
 
-Writes src-tauri/icons/icon-source.png (1024 px; `bun run tauri icon` makes the PNGs from it), then
-src-tauri/icons/icon.ico again with the small drawing at 16 and 24 px, and src-tauri/icons/tray.png
-(64 px, the small drawing). Needs Pillow: `pip install pillow`.
+Writes into src-tauri/icons: icon-source.png (1024 px), icon.png (512), 128x128@2x.png, 128x128.png,
+32x32.png, icon.ico (the small drawing at 16 and 24 px) and tray.png (64 px, the small drawing).
+Needs Pillow: `pip install pillow`.
 """
 import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-INK = (17, 17, 17, 255)
 PAPER = (237, 232, 225, 255)
 APRICOT = (224, 157, 105, 255)
 ASH = (140, 134, 126, 255)
@@ -47,12 +47,11 @@ def sector(cx: float, cy: float, r_out: float, r_in: float, a0: float, a1: float
     return pts
 
 
-def draw(size: int, r_out: float, r_in: float, gap: float, star: float, radius: float, lit: int) -> Image.Image:
+def draw(size: int, r_out: float, r_in: float, gap: float, star: float, lit: int) -> Image.Image:
     k = 4  # supersampling
     s = size * k
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, s - 1, s - 1), radius=radius * s, fill=INK)
     c = s / 2
     step = 2 * math.pi / 6
     for i in range(6):
@@ -71,24 +70,25 @@ def draw_small(size: int) -> Image.Image:
     s = size * k
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, s - 1, s - 1), radius=0.2 * s, fill=INK)
     c = s / 2
-    r_out, r_in = 0.45 * s, 0.24 * s
+    r_out, r_in = 0.49 * s, 0.27 * s
     d.ellipse((c - r_out, c - r_out, c + r_out, c + r_out), fill=ASH)
     step = 2 * math.pi / 6
     d.polygon(sector(c, c, r_out, r_in, 0.5 * step, 1.5 * step, 0.0001), fill=PAPER)
-    d.ellipse((c - r_in, c - r_in, c + r_in, c + r_in), fill=INK)
-    spark(d, c, c, 0.2 * s)
+    # the hole is empty (pixels set, not painted over)
+    d.ellipse((c - r_in, c - r_in, c + r_in, c + r_in), fill=(0, 0, 0, 0))
+    spark(d, c, c, 0.22 * s)
     return img.resize((size, size), Image.LANCZOS)
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    big = draw(1024, r_out=0.39, r_in=0.25, gap=0.035, star=0.15, radius=0.22, lit=1)
+    big = draw(1024, r_out=0.48, r_in=0.31, gap=0.04, star=0.18, lit=1)
     big.save(OUT / "icon-source.png")
+    for name, n in (("icon.png", 512), ("128x128@2x.png", 256), ("128x128.png", 128), ("32x32.png", 32)):
+        big.resize((n, n), Image.LANCZOS).save(OUT / name)
     draw_small(64).save(OUT / "tray.png")
-    if "--ico" in __import__("sys").argv:
-        # after `bun run tauri icon`: the .ico again, small sizes from the small drawing
-        frames = [draw_small(16), draw_small(24)] + [big.resize((n, n), Image.LANCZOS) for n in (32, 48, 64, 256)]
-        frames[-1].save(OUT / "icon.ico", format="ICO", sizes=[(f.width, f.height) for f in frames], append_images=frames[:-1])
+    # the .ico: small sizes from the small drawing
+    frames = [draw_small(16), draw_small(24)] + [big.resize((n, n), Image.LANCZOS) for n in (32, 48, 64, 256)]
+    frames[-1].save(OUT / "icon.ico", format="ICO", sizes=[(f.width, f.height) for f in frames], append_images=frames[:-1])
     print("written to", OUT)

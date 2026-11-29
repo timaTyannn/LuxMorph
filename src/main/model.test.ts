@@ -1,7 +1,7 @@
 /** The converter window's logic (`model.ts`), without the DOM. */
 import { describe, expect, test } from "bun:test";
 import { kindOf } from "./api.ts";
-import { addPaths, chosen, finish, groups, lossless, move, officeOf, progress, reopen, startRows, summary, tabKey, toRun, type Row } from "./model.ts";
+import { addPaths, chosen, finish, groups, lossless, move, officeOf, progress, reopen, startRows, summary, tabKey, toggleRingKey, toRun, type Row } from "./model.ts";
 
 const list = (...paths: string[]): Row[] => addPaths([], paths, kindOf).rows;
 
@@ -136,5 +136,15 @@ describe("the header's keys", () => {
     expect(tabKey(key("KeyQ", { shiftKey: true }), false)).toBeNull();
     expect(tabKey(key("KeyQ", { repeat: true }), false)).toBeNull();
     expect(tabKey(key("KeyE"), true)).toBeNull();
+  });
+});
+
+describe("the ring's keys", () => {
+  test("chips add and remove keys, in one order, never none", () => {
+    expect(toggleRingKey("ctrl", "shift")).toBe("ctrl+shift");
+    expect(toggleRingKey("shift", "ctrl")).toBe("ctrl+shift");
+    expect(toggleRingKey("ctrl+alt", "ctrl")).toBe("alt");
+    expect(toggleRingKey("alt", "alt")).toBe("alt");
+    expect(toggleRingKey("nonsense", "shift")).toBe("shift");
   });
 });

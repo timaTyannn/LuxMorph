@@ -25,7 +25,7 @@ pub struct Settings {
     pub key_open: String,
     /// The ring of formats at the cursor.
     pub ring: bool,
-    /// The key held while dragging: `ctrl` | `alt` | `shift`.
+    /// The keys held while dragging: `ctrl`, `alt`, `shift` or a combination of them («ctrl+shift»).
     pub ring_key: String,
     /// 1..100, higher is better and bigger (lossy targets only).
     pub quality: u32,
@@ -147,14 +147,18 @@ fn word(p: &str) -> String {
     }
 }
 
+/// The ring's keys in one spelling: «shift+CTRL» → «ctrl+shift»; nothing known → «ctrl».
+pub fn ring_keys(raw: &str) -> String {
+    let keys: Vec<&str> = ["ctrl", "alt", "shift"].into_iter().filter(|k| raw.split('+').any(|w| w.trim().eq_ignore_ascii_case(k))).collect();
+    if keys.is_empty() { "ctrl".into() } else { keys.join("+") }
+}
+
 /// Keeps every value inside what the app understands.
 pub fn sanitize(mut s: Settings) -> Settings {
     if !matches!(s.lang.as_str(), "auto" | "ru" | "en") {
         s.lang = "auto".into();
     }
-    if !matches!(s.ring_key.as_str(), "ctrl" | "alt" | "shift") {
-        s.ring_key = "ctrl".into();
-    }
+    s.ring_key = ring_keys(&s.ring_key);
     if !matches!(s.out.as_str(), "near" | "folder") {
         s.out = "near".into();
     }
@@ -271,6 +275,14 @@ mod tests {
         assert!(s.ring);
         assert!(parse("not json").is_none());
         assert!(parse("\u{feff}{}").is_some(), "a BOM is fine");
+    }
+
+    #[test]
+    fn ring_key_combinations() {
+        assert_eq!(ring_keys("shift+CTRL"), "ctrl+shift");
+        assert_eq!(ring_keys("alt"), "alt");
+        assert_eq!(ring_keys("win"), "ctrl");
+        assert_eq!(parse(r#"{"ring_key": "alt+ctrl+shift"}"#).unwrap().ring_key, "ctrl+alt+shift");
     }
 
     #[test]

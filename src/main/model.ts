@@ -154,3 +154,20 @@ export function tabKey(e: { code: string; ctrlKey: boolean; altKey: boolean; shi
   if (e.code === "KeyE") return TABS[TABS.length - 1];
   return null;
 }
+
+/** The ring's keys, in the settings' order. */
+export const RING_KEYS = ["ctrl", "alt", "shift"] as const;
+export type RingKey = (typeof RING_KEYS)[number];
+
+/** «ctrl+shift» → ["ctrl", "shift"] (unknown words left out). */
+export function ringKeys(value: string): RingKey[] {
+  const words = value.split("+").map((w) => w.trim().toLowerCase());
+  return RING_KEYS.filter((k) => words.includes(k));
+}
+
+/** A key's chip pressed: in or out of the combination; the last one stays (the ring needs a key). */
+export function toggleRingKey(value: string, key: RingKey): string {
+  const now = ringKeys(value);
+  const next = now.includes(key) ? now.filter((k) => k !== key) : RING_KEYS.filter((k) => k === key || now.includes(k));
+  return (next.length ? next : now).join("+") || key;
+}

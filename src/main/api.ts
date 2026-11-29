@@ -10,7 +10,8 @@ export interface Settings {
   autostart: boolean;
   key_open: string;
   ring: boolean;
-  ring_key: "ctrl" | "alt" | "shift";
+  /** «ctrl», «alt», «shift» or a combination: «ctrl+shift». */
+  ring_key: string;
   quality: number;
   out: "near" | "folder";
   out_dir: string;

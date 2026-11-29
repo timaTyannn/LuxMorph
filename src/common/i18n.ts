@@ -95,6 +95,7 @@ const D = {
   ring: ["КРУГ У КУРСОРА", "RING AT THE CURSOR"],
   ringOn: ["Держи клавишу и тащи файлы", "Hold the key and drag files"],
   ringLine: ["Тащишь файлы из Проводника, с рабочего стола или из браузера, жмёшь клавишу, бросаешь на формат.", "Drag files from Explorer, the desktop or a browser, press the key, drop on a format."],
+  ringKeysLine: ["Можно выбрать несколько клавиш: держать их нужно вместе.", "Several keys can be chosen: hold them together."],
   ringFlip: ["TAB, колесо или правая кнопка переворачивают круг.", "TAB, the wheel or the right button turn the ring over."],
   keyOpen: ["КЛАВИША ОКНА", "WINDOW KEY"],
   keyNone: ["НЕ ЗАДАНА", "NOT SET"],

@@ -81,13 +81,28 @@ enum Ev {
     Esc,
 }
 
-/// The key's setting word → its number.
+/// The ring's keys as a set, from the setting («ctrl», «alt+shift»…): Ctrl 1, Alt 2, Shift 4; none = Ctrl.
 pub fn key_code(word: &str) -> u8 {
-    match word {
-        "alt" => 1,
-        "shift" => 2,
-        _ => 0,
-    }
+    let mask = word.split('+').fold(0u8, |m, w| {
+        m | match w.trim() {
+            "ctrl" => 1,
+            "alt" => 2,
+            "shift" => 4,
+            _ => 0,
+        }
+    });
+    if mask == 0 { 1 } else { mask }
+}
+
+/// «Ctrl+Shift» for the log.
+pub fn key_label(mask: u8) -> String {
+    [(1, "Ctrl"), (2, "Alt"), (4, "Shift")].iter().filter(|(b, _)| mask & b != 0).map(|(_, n)| *n).collect::<Vec<_>>().join("+")
+}
+
+/// Exactly the ring's keys are held (one more of the three is another combination: Explorer's
+/// Ctrl+Shift makes a shortcut, say), so a key that is not the ring's never opens it.
+pub fn keys_match(mask: u8, ctrl: bool, alt: bool, shift: bool) -> bool {
+    u8::from(ctrl) | (u8::from(alt) << 1) | (u8::from(shift) << 2) == mask
 }
 
 /// On or off and the key; the window is made the first time it is on.
@@ -95,7 +110,7 @@ pub fn configure(app: &AppHandle, on: bool, key: &str) {
     let k = key_code(key);
     ON.store(on, Ordering::SeqCst);
     KEY.store(k, Ordering::SeqCst);
-    log::info!("ring: {} (key {})", if on { "on" } else { "off" }, ["Ctrl", "Alt", "Shift"][usize::from(k)]);
+    log::info!("ring: {} (key {})", if on { "on" } else { "off" }, key_label(k));
     if on {
         ensure_window(app);
     } else {
@@ -359,6 +374,7 @@ fn show_at(app: &AppHandle, x: i32, y: i32) {
             SetWindowRgn(hwnd, None, true);
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         }
+        catcher::shield_show(hwnd, left, top, side);
         let n = catcher::register(app, hwnd, scale, true);
         log::info!("ring: shown at ({left}, {top}) {side} px, drop target on {n} windows, +{} ms", since());
         nudge();
@@ -405,6 +421,8 @@ fn show_at(app: &AppHandle, x: i32, y: i32) {
 /// «Hides» the window: an empty region (no pixel, no click), the page kept awake; says why in the log.
 pub fn hide(app: &AppHandle, why: &str) {
     let was = SHOWN.swap(false, Ordering::SeqCst);
+    #[cfg(windows)]
+    catcher::shield_hide();
     for flag in [&ENTERED, &DROPPED, &WORKING, &RESULT] {
         flag.store(false, Ordering::SeqCst);
     }
@@ -598,7 +616,7 @@ pub fn set_region(app: &AppHandle, x: f64, y: f64, w: f64, h: f64, r: f64) {
 mod catcher {
     use super::*;
     use std::cell::{Cell, RefCell};
-    use windows::Win32::Foundation::{HWND, LPARAM, POINT, POINTL};
+    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, POINTL, WPARAM};
     use windows::Win32::Graphics::Gdi::ScreenToClient;
     use windows::Win32::System::Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL};
     use windows::Win32::System::Ole::{CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop};
@@ -707,6 +725,7 @@ mod catcher {
                 log::info!("ring: drop, {} files at ({x:.0}, {y:.0}), +{} ms", paths.len(), since());
                 self.tell("drop", &paths, Some(pt));
             }
+            shield_hide();
             if !effect.is_null() {
                 // SAFETY: OLE's out parameter.
                 unsafe { *effect = if paths.is_empty() { DROPEFFECT_NONE } else { DROPEFFECT_COPY } };
@@ -731,6 +750,10 @@ mod catcher {
         }
         // SAFETY: our own live window; the callback only collects handles.
         let _ = unsafe { EnumChildWindows(Some(top), Some(each), LPARAM(&mut list as *mut Vec<HWND> as isize)) };
+        let shield = HWND(SHIELD.load(Ordering::SeqCst) as *mut _);
+        if !shield.is_invalid() {
+            list.push(shield);
+        }
         let mut n = 0;
         for hwnd in list {
             // SAFETY: our own windows, on the thread that owns them.
@@ -747,18 +770,91 @@ mod catcher {
         TARGET.with(|t| *t.borrow_mut() = Some(target));
         n
     }
+
+    /// The shield: a plain window of ours over the ring while a drag is on, the one OLE finds under the
+    /// cursor. Without it OLE found WebView2's render window, which lives in WebView2's own process: our
+    /// target cannot be put on it, Chromium's (refusing) one was there, and the ring got no files (the
+    /// log of 29.11: «under the cursor Chrome_RenderWidgetHostHWND», every key, now and then). Layered at
+    /// alpha 1 of 255: nothing to see, yet it takes the drag; owned by the ring, so always above it.
+    static SHIELD: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+    unsafe extern "system" fn shield_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, HTCLIENT, MA_NOACTIVATE, WM_MOUSEACTIVATE, WM_NCHITTEST};
+        match msg {
+            WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            WM_NCHITTEST => LRESULT(HTCLIENT as isize),
+            // SAFETY: the default handling of our own window's message.
+            _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+        }
+    }
+
+    /// The shield over the ring at (left, top), `side` px, shown without the focus; made the first time
+    /// (on the main thread, as the ring).
+    pub fn shield_show(owner: HWND, left: i32, top: i32, side: i32) {
+        use windows::Win32::Foundation::COLORREF;
+        use windows::Win32::Graphics::Gdi::{BLACK_BRUSH, GetStockObject, HBRUSH};
+        use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, HWND_TOPMOST, LWA_ALPHA, RegisterClassExW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetLayeredWindowAttributes, SetWindowPos, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+            WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+        };
+        use windows::core::w;
+        let mut hwnd = HWND(SHIELD.load(Ordering::SeqCst) as *mut _);
+        // SAFETY: plain Win32 calls on the main thread; the class and the window are ours.
+        unsafe {
+            if hwnd.is_invalid() {
+                let Ok(module) = GetModuleHandleW(None) else { return };
+                let class = WNDCLASSEXW {
+                    cbSize: size_of::<WNDCLASSEXW>() as u32,
+                    lpfnWndProc: Some(shield_proc),
+                    hInstance: module.into(),
+                    hbrBackground: HBRUSH(GetStockObject(BLACK_BRUSH).0),
+                    lpszClassName: w!("LuxMorphRingShield"),
+                    ..Default::default()
+                };
+                RegisterClassExW(&class);
+                match CreateWindowExW(
+                    WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+                    w!("LuxMorphRingShield"),
+                    w!(""),
+                    WS_POPUP,
+                    left,
+                    top,
+                    side,
+                    side,
+                    Some(owner),
+                    None,
+                    Some(module.into()),
+                    None,
+                ) {
+                    Ok(h) => {
+                        let _ = SetLayeredWindowAttributes(h, COLORREF(0), 1, LWA_ALPHA);
+                        SHIELD.store(h.0 as isize, Ordering::SeqCst);
+                        hwnd = h;
+                        log::info!("ring: shield made");
+                    }
+                    Err(err) => {
+                        log::warn!("ring: no shield ({err}); drops go to the ring itself");
+                        return;
+                    }
+                }
+            }
+            let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), left, top, side, side, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
+    }
+
+    /// The shield goes (from any thread): the ring under it takes clicks again.
+    pub fn shield_hide() {
+        use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindowAsync};
+        let hwnd = HWND(SHIELD.load(Ordering::SeqCst) as *mut _);
+        if !hwnd.is_invalid() {
+            // SAFETY: our own window; the async call never waits for its thread.
+            let _ = unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+        }
+    }
 }
 
 // ---------------------------------------------------------------- the hooks
-
-/// The virtual key of the ring's key.
-fn key_vk() -> i32 {
-    match KEY.load(Ordering::Relaxed) {
-        1 => 0x12, // VK_MENU
-        2 => 0x10, // VK_SHIFT
-        _ => 0x11, // VK_CONTROL
-    }
-}
 
 /// Moved past the system's drag threshold from where the button went down.
 fn past_threshold(x: i32, y: i32) -> bool {
@@ -817,7 +913,8 @@ mod hooks {
                     GONE_SENT.store(false, Ordering::Relaxed);
                 }
                 WM_MOUSEMOVE if DOWN.load(Ordering::Relaxed) => {
-                    let key = held(key_vk());
+                    // VK_CONTROL, VK_MENU, VK_SHIFT
+                    let key = keys_match(KEY.load(Ordering::Relaxed), held(0x11), held(0x12), held(0x10));
                     if !FIRED.load(Ordering::Relaxed) {
                         if key && past_threshold(x, y) {
                             FIRED.store(true, Ordering::Relaxed);
@@ -875,14 +972,13 @@ mod tests {
 
     #[test]
     fn the_key() {
-        assert_eq!((key_code("ctrl"), key_code("alt"), key_code("shift"), key_code("nope")), (0, 1, 2, 0));
-        KEY.store(0, Ordering::Relaxed);
-        assert_eq!(key_vk(), 0x11);
-        KEY.store(1, Ordering::Relaxed);
-        assert_eq!(key_vk(), 0x12);
-        KEY.store(2, Ordering::Relaxed);
-        assert_eq!(key_vk(), 0x10);
-        KEY.store(0, Ordering::Relaxed);
+        assert_eq!((key_code("ctrl"), key_code("alt"), key_code("shift"), key_code("nope")), (1, 2, 4, 1));
+        assert_eq!((key_code("ctrl+shift"), key_code("ctrl+alt+shift")), (5, 7));
+        assert_eq!((key_label(1), key_label(6), key_label(7)), ("Ctrl".into(), "Alt+Shift".into(), "Ctrl+Alt+Shift".into()));
+        assert!(keys_match(4, false, false, true), "Shift alone");
+        assert!(!keys_match(4, true, false, true), "Ctrl+Shift is not the ring's Shift");
+        assert!(keys_match(3, true, true, false), "Ctrl+Alt");
+        assert!(!keys_match(3, true, false, false), "only Ctrl of Ctrl+Alt");
     }
 
     #[test]
