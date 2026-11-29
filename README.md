@@ -73,6 +73,7 @@ Windows 11). Microsoft Office only for documents.
 | the ring | `Tab`, wheel, right button | turn it over |
 | the ring | `Esc` | close it |
 | anywhere | `Ctrl+Alt+M` | open the window (changeable in the settings) |
+| the window | `Q` `E` | the converter, the settings |
 | the window | `Ctrl+O` | choose files |
 | the window | `Enter` | convert |
 | the window | `↑` `↓`, `Del` | pick a file, remove it |
@@ -169,7 +170,8 @@ shows it nudges the cursor by a pixel so OLE notices it at once.
   [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries); see
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Fonts: [Geologica](https://github.com/googlefonts/geologica) and [IBM Plex Mono](https://github.com/IBM/plex),
-  both under the SIL Open Font License 1.1 (`src/assets/fonts`).
+  both under the SIL Open Font License 1.1 (`src/assets/fonts`). Where Windows has Lux's own YFF Zusker
+  and Disket Mono installed, LuxMorph takes those instead; they are not part of it.
 
 ## License
 

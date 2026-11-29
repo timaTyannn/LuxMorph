@@ -12,11 +12,9 @@ import { baseName, duration, extOf, files, kindCount, kindTitle, midEllipsis, pa
 import { mountGlow } from "../common/glow.ts";
 import { Icon, Kc, KeyButton, Logo } from "../common/ui.tsx";
 import { call, demoListeners, kindOf, tauri, thumbUrl, type ConvertEvent, type Formats, type Info, type Recent, type View } from "./api.ts";
-import { addPaths, chosen, finish, groups, lossless, move, officeOf, progress, reopen, startRows, summary, toRun, type Group, type Row } from "./model.ts";
+import { addPaths, chosen, finish, groups, lossless, move, officeOf, progress, reopen, startRows, summary, tabKey, TABS, toRun, type Group, type Row, type Tab } from "./model.ts";
 import { Check, Label, LinkButton, Section } from "./parts.tsx";
 import { SettingsTab } from "./Settings.tsx";
-
-type Tab = "convert" | "settings";
 interface JobInfo {
   paths: string[];
   merge: boolean;
@@ -237,6 +235,13 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const { rows: rs, selected: sel, tab: tb } = live.current;
+      // Q and E step through the tabs, as in the hub (by the key's place, so Й and У too)
+      const next = tabKey(e, !!(e.target as HTMLElement)?.closest("input, select, textarea, [data-listening]"));
+      if (next) {
+        e.preventDefault();
+        setTab(next);
+        return;
+      }
       if (tb !== "convert") {
         if (e.key === "Escape" && !(e.target as HTMLElement)?.closest("[data-listening]")) {
           e.preventDefault();
@@ -306,22 +311,25 @@ export function App() {
   return (
     <div className="relative z-[2] flex h-full flex-col border border-l1">
       <header data-tauri-drag-region className="flex h-12 flex-none items-center justify-between border-b border-l1 pr-1 pl-5">
-        <div data-tauri-drag-region className="flex items-center gap-3 font-mono text-[14px] font-semibold tracking-[0.16em]">
+        <div data-tauri-drag-region className="flex items-center gap-3 text-[16px] font-semibold tracking-[0.14em]">
           <Logo />
           <span data-tauri-drag-region>LUXMORPH</span>
         </div>
-        <nav className="flex h-full items-stretch gap-1">
-          {(["convert", "settings"] as const).map((id) => (
+        {/* as the hub's header: Q, the tabs, E */}
+        <nav className="flex h-full items-stretch">
+          <TabKey label="Q" title={t("tabConvert")} onClick={() => setTab("convert")} />
+          {TABS.map((id) => (
             <button
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`relative px-4 font-mono text-[11px] tracking-[0.12em] transition-colors ${tab === id ? "text-paper" : "text-ash hover:text-paper"}`}
+              className={`relative px-4 text-[11px] tracking-[0.08em] transition-colors ${tab === id ? "text-paper" : "text-ash hover:text-paper"}`}
             >
               {id === "convert" ? t("tabConvert") : t("tabSettings")}
               {tab === id ? <span className="absolute inset-x-4 bottom-0 h-0.5 bg-paper" /> : null}
             </button>
           ))}
+          <TabKey label="E" title={t("tabSettings")} onClick={() => setTab("settings")} />
         </nav>
         <div className="flex">
           <WinButton title={t("minimize")} icon="minus" onClick={() => tauri && void getCurrentWindow().minimize()} />
@@ -801,6 +809,15 @@ function Quality({ value, onCommit }: { value: number; onCommit: (q: number) => 
       />
       <span className="w-12 text-right font-mono text-[12px]">{v} %</span>
     </div>
+  );
+}
+
+/** Q or E beside the tabs: a LUX/Button key alone, the header's full height to click. */
+function TabKey({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
+  return (
+    <button type="button" title={title} aria-label={title} onClick={onClick} className="btn-key flex items-center px-2">
+      <Kc label={label} />
+    </button>
   );
 }
 

@@ -1,6 +1,7 @@
 /* The ring of formats at the cursor (src/ring/ring.ts): 320 × 320, the ring r 130 / 64 around (160, 160),
-   Lux's spark in the centre; the small circle of progress and its plaque. Formats in IBM Plex Mono, words
-   in Geologica. Red only for an error; the accent only on the spark. */
+   Lux's spark in the centre; the small circle of progress and its plaque. Formats in Disket Mono, words in
+   YFF Zusker, as Lux's donut (the theme's fonts: Plex Mono and Geologica where Windows lacks them). Red
+   only for an error; the accent only on the spark. */
 
 html:has(body.rg-body),
 body.rg-body {
@@ -113,7 +114,7 @@ body[data-away] .rg-ringbox {
   stroke: none;
 }
 .rg-fmt {
-  font: 600 14px var(--font-mono);
+  font: 400 14px var(--font-mono);
   letter-spacing: 0.02em;
   text-anchor: middle;
   fill: var(--color-paper);
@@ -170,7 +171,7 @@ body[data-away] .rg-ringbox {
 }
 .rg-l1 {
   max-width: 108px;
-  font: 600 14px/18px var(--font-mono);
+  font: 400 14px/18px var(--font-mono);
   color: var(--color-paper);
   white-space: nowrap;
   overflow: hidden;
@@ -218,7 +219,7 @@ body[data-away] .rg-ringbox {
   height: 16px;
   border-radius: 4px;
   background: var(--color-ink3);
-  font: 600 9px var(--font-mono);
+  font: 400 9px var(--font-mono);
   color: var(--color-paper);
 }
 
@@ -294,7 +295,7 @@ body[data-closing] .rg-small {
   }
 }
 .rg-c-pct {
-  font: 600 11px var(--font-mono);
+  font: 400 11px var(--font-mono);
   text-anchor: middle;
   fill: var(--color-paper);
 }
@@ -356,7 +357,7 @@ body[data-closing] .rg-small {
   animation: rg-pop 180ms ease-out both;
 }
 .rg-p-fmt {
-  font: 600 11px var(--font-mono);
+  font: 400 11px var(--font-mono);
   color: var(--color-paper);
 }
 .rg-p-fmt i {
@@ -367,7 +368,7 @@ body[data-closing] .rg-small {
   color: var(--color-ash);
 }
 .rg-p-secs {
-  font: 600 11px var(--font-mono);
+  font: 400 11px var(--font-mono);
 }
 .rg-p-text,
 .rg-p-name {

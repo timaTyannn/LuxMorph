@@ -1,7 +1,7 @@
 /** The converter window's logic (`model.ts`), without the DOM. */
 import { describe, expect, test } from "bun:test";
 import { kindOf } from "./api.ts";
-import { addPaths, chosen, finish, groups, lossless, move, officeOf, progress, reopen, startRows, summary, toRun, type Row } from "./model.ts";
+import { addPaths, chosen, finish, groups, lossless, move, officeOf, progress, reopen, startRows, summary, tabKey, toRun, type Row } from "./model.ts";
 
 const list = (...paths: string[]): Row[] => addPaths([], paths, kindOf).rows;
 
@@ -112,5 +112,29 @@ describe("a job's life", () => {
     rows = reopen(rows, ["image"]);
     expect(rows.map((r) => r.status)).toEqual(["wait", "done"]);
     expect(reopen(rows, "all").every((r) => r.status === "wait" && !r.dst)).toBe(true);
+  });
+});
+
+describe("the header's keys", () => {
+  const key = (code: string, more: Partial<{ ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean; repeat: boolean }> = {}) => ({
+    code,
+    ctrlKey: false,
+    altKey: false,
+    shiftKey: false,
+    metaKey: false,
+    repeat: false,
+    ...more,
+  });
+  test("Q and E step through the tabs, on any layout", () => {
+    expect(tabKey(key("KeyQ"), false)).toBe("convert");
+    expect(tabKey(key("KeyE"), false)).toBe("settings");
+    expect(tabKey(key("KeyW"), false)).toBeNull();
+  });
+  test("not with a modifier, a held key or in a field", () => {
+    expect(tabKey(key("KeyE", { ctrlKey: true }), false)).toBeNull();
+    expect(tabKey(key("KeyE", { altKey: true }), false)).toBeNull();
+    expect(tabKey(key("KeyQ", { shiftKey: true }), false)).toBeNull();
+    expect(tabKey(key("KeyQ", { repeat: true }), false)).toBeNull();
+    expect(tabKey(key("KeyE"), true)).toBeNull();
   });
 });

@@ -139,3 +139,18 @@ export function toRun(rows: Row[]): Row[] {
 export function reopen(rows: Row[], kinds: Array<KindCode | null> | "all"): Row[] {
   return rows.map((r) => ((kinds === "all" || kinds.includes(r.kind)) && r.status !== "work" ? { ...r, status: "wait", percent: 0, dst: undefined, dstSize: undefined, error: undefined, pages: undefined } : r));
 }
+
+/** The window's tabs, in the header's order. */
+export type Tab = "convert" | "settings";
+export const TABS: Tab[] = ["convert", "settings"];
+
+/**
+ * Q and E as in the hub: the tab before and after, by the key's place (`code`, so Й and У on a Russian
+ * layout too). None with a modifier, a held key, or in a field (`inField`: an input, the key recorder).
+ */
+export function tabKey(e: { code: string; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean; repeat: boolean }, inField: boolean): Tab | null {
+  if (inField || e.repeat || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return null;
+  if (e.code === "KeyQ") return TABS[0];
+  if (e.code === "KeyE") return TABS[TABS.length - 1];
+  return null;
+}

@@ -307,8 +307,9 @@ fn show_at(app: &AppHandle, x: i32, y: i32) {
         let _ = win.show();
     }
     SHOWN.store(true, Ordering::SeqCst);
-    // a child WebView2 made since: the drop target again soon (and once more), each with a nudge
-    for ms in [60, 250] {
+    // a child WebView2 made since: the drop target again soon (and twice more), each with a nudge (the
+    // drag source may start its drag a little after the key showed the ring)
+    for ms in [60, 250, 600] {
         let again = app.clone();
         after(Duration::from_millis(ms), move || {
             let app = again.clone();
@@ -404,29 +405,70 @@ fn park(app: &AppHandle) {
     let _ = app;
 }
 
-/// The cursor 1 px aside and back: OLE re-checks the drop target under it on a mouse move.
+/// How long the cursor stays 1 px aside. The drag source must take that move before the way back comes:
+/// sent together, Windows merged the two into one move to where the cursor already was, OLE saw no move
+/// at all, and the ring waited for the hand to move (the owner, 29.11: «очень долго появляется»).
+const NUDGE_BACK: Duration = Duration::from_millis(30);
+
+/// The cursor 1 px aside, and back a moment later: OLE looks for the drop target under the cursor only
+/// on a mouse move, so the ring gets the files while the hand holds still.
 fn nudge() {
     #[cfg(windows)]
     {
-        use windows::Win32::Foundation::POINT;
-        use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_MOVE, MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT, SendInput};
-        use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
-        // SAFETY: plain Win32 calls; the inputs live through the call.
-        unsafe {
-            let mut p = POINT::default();
-            if GetCursorPos(&mut p).is_err() {
-                return;
+        let Some((x, y)) = cursor::at() else { return };
+        cursor::move_to(x + cursor::aside(x), y);
+        after(NUDGE_BACK, move || {
+            // the hand moved meanwhile: the cursor stays where it went
+            if let Some((cx, cy)) = cursor::at()
+                && (cx - x).abs() <= 2
+                && (cy - y).abs() <= 2
+            {
+                cursor::move_to(x, y);
             }
+        });
+    }
+}
+
+/// A point on the virtual desktop as `SendInput`'s absolute coordinate (0–65535), rounded.
+pub fn absolute(px: i32, origin: i32, size: i32) -> i32 {
+    let span = i64::from(size.max(2) - 1);
+    ((i64::from(px - origin) * 65535 + span / 2) / span).clamp(0, 65535) as i32
+}
+
+#[cfg(windows)]
+mod cursor {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_MOVE, MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT, SendInput};
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
+
+    pub fn at() -> Option<(i32, i32)> {
+        let mut p = POINT::default();
+        // SAFETY: a plain query into our own POINT.
+        unsafe { GetCursorPos(&mut p) }.ok().map(|()| (p.x, p.y))
+    }
+
+    /// Right, or left at the right edge of the desktop.
+    pub fn aside(x: i32) -> i32 {
+        // SAFETY: plain metric queries.
+        let (vx, vw) = unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN)) };
+        if x + 1 < vx + vw { 1 } else { -1 }
+    }
+
+    pub fn move_to(x: i32, y: i32) {
+        // SAFETY: plain Win32 calls; the input lives through the call.
+        unsafe {
             let (vx, vy) = (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
-            let (vw, vh) = (GetSystemMetrics(SM_CXVIRTUALSCREEN).max(2), GetSystemMetrics(SM_CYVIRTUALSCREEN).max(2));
-            let norm = |x: i32, y: i32| (((x - vx) * 65535) / (vw - 1), ((y - vy) * 65535) / (vh - 1));
-            let input = |(dx, dy): (i32, i32)| INPUT {
-                r#type: INPUT_MOUSE,
-                Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, time: 0, dwExtraInfo: 0 } },
+            let (vw, vh) = (GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
+            let mi = MOUSEINPUT {
+                dx: super::absolute(x, vx, vw),
+                dy: super::absolute(y, vy, vh),
+                mouseData: 0,
+                dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+                time: 0,
+                dwExtraInfo: 0,
             };
-            let side = if p.x + 1 < vx + vw { 1 } else { -1 };
-            let inputs = [input(norm(p.x + side, p.y)), input(norm(p.x, p.y))];
-            SendInput(&inputs, size_of::<INPUT>() as i32);
+            let input = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } };
+            SendInput(&[input], size_of::<INPUT>() as i32);
         }
     }
 }
@@ -788,5 +830,20 @@ mod tests {
         assert_eq!(place(1915, 1075, 320, m), (1600, 760));
         assert_eq!(place(-1000, 300, 320, Some((-1920, 0, 1920, 1080))), (-1160, 140), "a monitor on the left");
         assert_eq!(place(5, 5, 320, None), (-155, -155));
+    }
+
+    #[test]
+    fn the_nudge_lands_on_the_pixel() {
+        for (origin, size) in [(0, 1920), (0, 2560), (-1920, 3840), (0, 5760), (-2560, 6400)] {
+            assert_eq!(absolute(origin, origin, size), 0);
+            assert_eq!(absolute(origin + size - 1, origin, size), 65535);
+            for px in (origin..origin + size).step_by(7) {
+                let a = absolute(px, origin, size);
+                // Windows maps 0–65535 back over the desktop's pixels
+                let back = origin + ((i64::from(a) * i64::from(size - 1) + 32767) / 65535) as i32;
+                assert_eq!(back, px, "{px} on {size} px from {origin}");
+            }
+        }
+        assert_eq!(absolute(-5, 0, 1920), 0, "clamped");
     }
 }

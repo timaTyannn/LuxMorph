@@ -1,14 +1,16 @@
 /* LuxMorph's Tailwind theme: Lux's palette and type as tokens (bg-ink0, text-paper, border-l1, font-mono…).
-   Text in Geologica, numbers and key chips in IBM Plex Mono (both SIL OFL, src/assets/fonts). One apricot
-   for the brand mark only, signal red for errors. */
+   Type as Lux's: words in YFF Zusker, numbers and keys in Disket Mono, when Windows has them installed
+   (LuxMorph only asks for them by name: they are not free to ship, and are not in this repository);
+   otherwise the bundled Geologica and IBM Plex Mono (both SIL OFL, src/assets/fonts). One apricot for the
+   brand mark only, signal red for errors. */
 
 @import "tailwindcss";
 
-@font-face { font-family: "Geologica"; font-weight: 400; src: url("../assets/fonts/Geologica-Regular.ttf") format("truetype"); font-display: block; }
-@font-face { font-family: "Geologica"; font-weight: 500; src: url("../assets/fonts/Geologica-Medium.ttf") format("truetype"); font-display: block; }
-@font-face { font-family: "Geologica"; font-weight: 600; src: url("../assets/fonts/Geologica-SemiBold.ttf") format("truetype"); font-display: block; }
-@font-face { font-family: "Plex Mono"; font-weight: 400; src: url("../assets/fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-display: block; }
-@font-face { font-family: "Plex Mono"; font-weight: 600; src: url("../assets/fonts/IBMPlexMono-SemiBold.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "LM Text"; font-weight: 400; src: local("YFF Zusker PERSONAL USE Regular"), local("YFFZuskerPERSONALUSE-Regular"), url("../assets/fonts/Geologica-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "LM Text"; font-weight: 500; src: local("YFF Zusker PERSONAL USE Medium"), local("YFFZuskerPERSONALUSE-Medium"), url("../assets/fonts/Geologica-Medium.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "LM Text"; font-weight: 600; src: local("YFF Zusker PERSONAL USE SemBd"), local("YFFZuskerPERSONALUSE-SemiBold"), url("../assets/fonts/Geologica-SemiBold.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "LM Mono"; font-weight: 400; src: local("Disket Mono"), local("DisketMono"), url("../assets/fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "LM Mono"; font-weight: 600; src: local("Disket Mono Bold"), local("DisketMono-Bold"), url("../assets/fonts/IBMPlexMono-SemiBold.ttf") format("truetype"); font-display: block; }
 
 @theme {
   --color-ink0: #0b0b0b;
@@ -22,8 +24,8 @@
   --color-apricot: #e09d69;
   --color-signal: #e2574c;
   --color-tray: #a8a196;
-  --font-text: "Geologica", "Segoe UI", sans-serif;
-  --font-mono: "Plex Mono", "Cascadia Mono", Consolas, monospace;
+  --font-text: "LM Text", "Segoe UI", sans-serif;
+  --font-mono: "LM Mono", "Cascadia Mono", Consolas, monospace;
   --shadow-panel: 0 8px 20px rgba(0, 0, 0, 0.5);
   --ease-lux: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -63,8 +65,8 @@
   pointer-events: none;
 }
 
-/* LUX/Button key (Lux design system, Figma 449:26441): a paper face 18 high with r4 and a mono caption
-   in ink; under it, 1 px apart, the lip of the same colour: a thin smile, its 5 × 3 crescents curling
+/* LUX/Button key (Lux design system, Figma 449:26441, checked 29.11): a paper face 18 high with r4 and
+   its caption in ink, Disket Mono Bold 10 (the mono at 600); under it, 1 px apart, the lip of the same colour: a thin smile, its 5 × 3 crescents curling
    up at the ends (the component's «cap L» / «cap R» curves) and a 2 px bar between them. Arrows are
    drawn chevrons (6 × 3.5, 1.4 px) on keys of their own, never typed. Hover brightens, press drops the
    face 1 px and hides the lip. */

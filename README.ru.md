@@ -73,6 +73,7 @@ Office нужен только для документов.
 | круг | `Tab`, колесо, правая кнопка | перевернуть |
 | круг | `Esc` | закрыть |
 | везде | `Ctrl+Alt+M` | открыть окно (меняется в настройках) |
+| окно | `Q` `E` | конвертер, настройки |
 | окно | `Ctrl+O` | выбрать файлы |
 | окно | `Enter` | конвертировать |
 | окно | `↑` `↓`, `Del` | выбрать файл, убрать его |
@@ -167,7 +168,8 @@ WebView2 не засыпает и круг появляется сразу. Он
   [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries); см.
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Шрифты: [Geologica](https://github.com/googlefonts/geologica) и [IBM Plex Mono](https://github.com/IBM/plex),
-  оба под SIL Open Font License 1.1 (`src/assets/fonts`).
+  оба под SIL Open Font License 1.1 (`src/assets/fonts`). Если в Windows установлены шрифты Lux, YFF Zusker
+  и Disket Mono, LuxMorph берёт их; в сам LuxMorph они не входят.
 
 ## Лицензия
 
