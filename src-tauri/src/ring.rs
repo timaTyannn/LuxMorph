@@ -150,7 +150,14 @@ fn handle(app: &AppHandle, ev: Ev) {
                 log::info!("ring: the drag is over LuxMorph's own window; no ring");
                 return;
             }
-            log::info!("ring: dragging with the key at ({x}, {y})");
+            // the program the drag started in (settings → «Programs»)
+            let from = crate::apps::exe_at(DOWN_X.load(Ordering::SeqCst), DOWN_Y.load(Ordering::SeqCst));
+            let name = from.as_deref().unwrap_or("an unknown program");
+            if !crate::apps::allowed_now(from.as_deref()) {
+                log::info!("ring: not in {name} (settings, programs)");
+                return;
+            }
+            log::info!("ring: dragging with the key at ({x}, {y}) from {name}");
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || show_at(&handle, x, y));
         }
@@ -230,6 +237,7 @@ fn ensure_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
     match built {
         Ok(win) => {
             no_activate(&win);
+            no_webview_drops(&win);
             log::info!("ring: window made");
             // shown at once with an empty region: the page loads and stays awake (see the header)
             let handle = app.clone();
@@ -240,6 +248,60 @@ fn ensure_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
             log::warn!("ring: cannot make the window: {err}");
             None
         }
+    }
+}
+
+/// WebView2 takes no drops of its own: tauri leaves its `AllowExternalDrop` on when its own handler is
+/// off, and then Chromium's drop target on its window sometimes took the drag instead of ours, and the
+/// ring never got the files (the owner, 29.11: «бывает, что вообще не появляется»).
+fn no_webview_drops(win: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    {
+        let done = win.with_webview(|w| {
+            use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller4;
+            use windows::core::Interface;
+            match w.controller().cast::<ICoreWebView2Controller4>() {
+                // SAFETY: our webview's live controller, on the main thread (with_webview runs there).
+                Ok(c) => match unsafe { c.SetAllowExternalDrop(false) } {
+                    Ok(()) => log::info!("ring: WebView2 takes no drops of its own"),
+                    Err(err) => log::warn!("ring: WebView2 still takes drops: {err}"),
+                },
+                Err(err) => log::warn!("ring: an old WebView2 (no Controller4): {err}"),
+            }
+        });
+        if let Err(err) = done {
+            log::warn!("ring: cannot reach the WebView2: {err}");
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = win;
+}
+
+/// What is under the cursor, for the log when no files came: the window's class and whose it is.
+fn under_cursor() -> String {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, GetClassNameW, GetWindowThreadProcessId, WindowFromPoint};
+        let Some((x, y)) = cursor::at() else { return "?".into() };
+        // SAFETY: plain window queries into our own buffers.
+        unsafe {
+            let h = WindowFromPoint(POINT { x, y });
+            if h.is_invalid() {
+                return "no window".into();
+            }
+            let mut buf = [0u16; 80];
+            let n = GetClassNameW(h, &mut buf) as usize;
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            let whose = if pid == std::process::id() { "ours".to_owned() } else { crate::apps::exe_at(x, y).unwrap_or_else(|| format!("pid {pid}")) };
+            let top = GetAncestor(h, GA_ROOT);
+            format!("{} of {whose}{}", String::from_utf16_lossy(&buf[..n]), if top == h { "" } else { " (a child)" })
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        String::new()
     }
 }
 
@@ -322,7 +384,7 @@ fn show_at(app: &AppHandle, x: i32, y: i32) {
                     && let Ok(hwnd) = w.hwnd()
                 {
                     let n = catcher::register(&app, hwnd, scale, false);
-                    log::info!("ring: no files yet: drop target on {n} new windows, +{} ms", since());
+                    log::info!("ring: no files yet: drop target on {n} new windows, under the cursor {}, +{} ms", under_cursor(), since());
                     nudge();
                 }
                 #[cfg(not(windows))]
@@ -334,6 +396,7 @@ fn show_at(app: &AppHandle, x: i32, y: i32) {
     let watch = app.clone();
     after(NO_FILES, move || {
         if SHOW_SEQ.load(Ordering::SeqCst) == seq && SHOWN.load(Ordering::SeqCst) && !ENTERED.load(Ordering::SeqCst) && !DROPPED.load(Ordering::SeqCst) && !busy() {
+            log::info!("ring: under the cursor at the end: {}", under_cursor());
             hide(&watch, "no files came in 1.5 s");
         }
     });

@@ -36,6 +36,10 @@ pub struct Settings {
     pub to: Targets,
     /// ffmpeg.exe (or its folder); empty = look for it.
     pub ffmpeg: String,
+    /// Where the keys (the ring's, the window's) work: `all` | `except` (not in `apps`) | `only` (in `apps`).
+    pub apps_mode: String,
+    /// Programs by exe name, lower-case («photoshop.exe»).
+    pub apps: Vec<String>,
 }
 
 /// The chosen format per kind.
@@ -108,9 +112,14 @@ impl Default for Settings {
             out_dir: String::new(),
             to: Targets::default(),
             ffmpeg: String::new(),
+            apps_mode: "all".into(),
+            apps: Vec::new(),
         }
     }
 }
+
+/// How many programs the list keeps.
+pub const MAX_APPS: usize = 64;
 
 /// «ctrl + alt + m» → «Ctrl+Alt+M»; `None` if the global-shortcut parser does not take it.
 pub fn normalize_key(raw: &str) -> Option<String> {
@@ -153,6 +162,16 @@ pub fn sanitize(mut s: Settings) -> Settings {
     s.out_dir = s.out_dir.trim().to_owned();
     s.ffmpeg = s.ffmpeg.trim().trim_matches('"').to_owned();
     s.key_open = normalize_key(&s.key_open).unwrap_or_default();
+    if !matches!(s.apps_mode.as_str(), "all" | "except" | "only") {
+        s.apps_mode = "all".into();
+    }
+    let mut apps: Vec<String> = Vec::new();
+    for a in s.apps.iter().map(|a| crate::apps::exe_name(a)) {
+        if !a.is_empty() && !apps.contains(&a) && apps.len() < MAX_APPS {
+            apps.push(a);
+        }
+    }
+    s.apps = apps;
     let defaults = Targets::default();
     for kind in Kind::ALL {
         if !kind.targets().contains(&s.to.get(kind)) {
@@ -252,6 +271,16 @@ mod tests {
         assert!(s.ring);
         assert!(parse("not json").is_none());
         assert!(parse("\u{feff}{}").is_some(), "a BOM is fine");
+    }
+
+    #[test]
+    fn programs() {
+        let s = parse(r#"{"apps_mode": "only", "apps": ["C:\\Adobe\\Photoshop.exe", "photoshop.exe", " ", "CS2.EXE"]}"#).unwrap();
+        assert_eq!(s.apps_mode, "only");
+        assert_eq!(s.apps, vec!["photoshop.exe", "cs2.exe"], "names only, lower-case, no doubles or blanks");
+        assert_eq!(parse(r#"{"apps_mode": "sometimes"}"#).unwrap().apps_mode, "all");
+        let many: Vec<String> = (0..100).map(|i| format!("p{i}.exe")).collect();
+        assert_eq!(parse(&serde_json::json!({ "apps": many }).to_string()).unwrap().apps.len(), MAX_APPS);
     }
 
     #[test]

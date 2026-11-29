@@ -29,6 +29,8 @@ it, runs winget to download FFmpeg).
   Microsoft Office on your computer. LuxMorph starts a hidden instance of its own and never closes an
   Office window you have open.
 - **Recent:** the last results, a click shows them in Explorer.
+- **Programs:** the ring and the window key work everywhere, everywhere but the programs you list, or
+  only in them. In a program left out the ring does not open and the key goes to the program itself.
 - **Tray and a global key** (`Ctrl+Alt+M`) for the window. **Russian and English** interface.
 
 A name is never overwritten: `photo.jpg` becomes `photo (2).jpg` when it is taken.
@@ -83,7 +85,8 @@ Windows 11). Microsoft Office only for documents.
 ## Settings
 
 The settings tab shows what LuxMorph converts with (FFmpeg and its path, PDFium, the Office programs it
-found), the ring and its key, the window's key, starting with Windows and the language. They are kept
+found), where the keys work, the ring and its key, the window's key, starting with Windows and the
+language. They are kept
 in `%APPDATA%\LuxMorph\settings.json`, the recent list in `%APPDATA%\LuxMorph\recent.json`, the log in
 `%APPDATA%\LuxMorph\logs`. PDFium is unpacked once to `%LOCALAPPDATA%\LuxMorph`.
 

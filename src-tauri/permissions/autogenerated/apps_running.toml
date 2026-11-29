@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-apps-running"
+description = "Enables the apps_running command without any pre-configured scope."
+commands.allow = ["apps_running"]
+
+[[permission]]
+identifier = "deny-apps-running"
+description = "Denies the apps_running command without any pre-configured scope."
+commands.deny = ["apps_running"]

@@ -1,7 +1,7 @@
 /**
  * The settings tab: what LuxMorph converts with (FFmpeg found or not, and how to get it; PDFium; the
- * Office programs), the ring at the cursor and its key, the window's global key, Windows and language,
- * the licences.
+ * Office programs), where the keys work, the ring at the cursor and its key, the window's global key,
+ * Windows and language, the licences.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "../common/i18n.ts";
@@ -9,6 +9,7 @@ import { chip, record } from "../common/keys.ts";
 import { Icon, Kc } from "../common/ui.tsx";
 import { call, type View } from "./api.ts";
 import { Check, Label, LinkButton, Section } from "./parts.tsx";
+import { Programs } from "./Programs.tsx";
 
 type Listening = { live: string; note: string } | null;
 
@@ -109,6 +110,8 @@ export function SettingsTab(props: { view: View; show: (v: View | null) => void;
               ))
             : null}
         </Engine>
+
+        <Programs s={s} change={change} show={show} setError={setError} />
       </section>
 
       <aside className="flex w-[340px] flex-none flex-col overflow-y-auto border-l border-l1 bg-ink0/85 pt-5 pr-3 pb-4 pl-[22px] [scrollbar-gutter:stable]">
@@ -220,7 +223,7 @@ function Engine(props: { ok: boolean; icon: string; title: string; line: string;
         <b className={`text-[15px] font-medium ${ok ? "" : "text-signal"}`}>{title}</b>
         <i className="text-[12px] text-ash not-italic">{line}</i>
         {path ? (
-          <i className="truncate font-mono text-[11px] text-l2 not-italic" title={path}>
+          <i className="truncate text-[11px] text-l2 not-italic" title={path}>
             {path}
           </i>
         ) : null}

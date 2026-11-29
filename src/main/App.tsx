@@ -4,7 +4,7 @@
  * format per kind, the quality, where to and the main button on the right. The settings are a tab of
  * their own. Square corners, ink and paper, LUX/Button keys, the light from above.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -22,7 +22,8 @@ interface JobInfo {
 
 export function App() {
   const [view, setView] = useState<View | null>(null);
-  const [tab, setTab] = useState<Tab>("convert");
+  // the browser stand-in opens on `?tab=settings` too (to look at the page)
+  const [tab, setTab] = useState<Tab>(() => (!tauri && typeof location !== "undefined" && new URLSearchParams(location.search).get("tab") === "settings" ? "settings" : "convert"));
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState(-1);
   const [offered, setOffered] = useState<Record<string, string[]>>({});
@@ -315,22 +316,7 @@ export function App() {
           <Logo />
           <span data-tauri-drag-region>LUXMORPH</span>
         </div>
-        {/* as the hub's header: Q, the tabs, E */}
-        <nav className="flex h-full items-stretch">
-          <TabKey label="Q" title={t("tabConvert")} onClick={() => setTab("convert")} />
-          {TABS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`relative px-4 text-[11px] tracking-[0.08em] transition-colors ${tab === id ? "text-paper" : "text-ash hover:text-paper"}`}
-            >
-              {id === "convert" ? t("tabConvert") : t("tabSettings")}
-              {tab === id ? <span className="absolute inset-x-4 bottom-0 h-0.5 bg-paper" /> : null}
-            </button>
-          ))}
-          <TabKey label="E" title={t("tabSettings")} onClick={() => setTab("settings")} />
-        </nav>
+        <Tabs tab={tab} setTab={setTab} lang={view.lang} />
         <div className="flex">
           <WinButton title={t("minimize")} icon="minus" onClick={() => tauri && void getCurrentWindow().minimize()} />
           <WinButton title={t("hideToTray")} icon="close" onClick={() => tauri && void getCurrentWindow().close()} />
@@ -353,7 +339,7 @@ export function App() {
             {rows.length ? (
               <>
                 <div className="mt-4 flex h-8 flex-none items-center justify-between border-b border-l1">
-                  <span className="font-mono text-[12px] text-paper">{files(rows.length)}</span>
+                  <span className="text-[12px] text-paper">{files(rows.length)}</span>
                   <LinkButton
                     onClick={() => {
                       if (sum.working) return;
@@ -812,10 +798,64 @@ function Quality({ value, onCommit }: { value: number; onCommit: (q: number) => 
   );
 }
 
+/**
+ * The tabs as the hub's header (LUX/Header): Q, the labels (10 px caps, ash; paper on hover with a line
+ * growing under it; Zusker Light +12 % looks like the hub's Regular +8 %, which iced draws thinner), the current one on the apricot plate (ink → apricot, 28 high, 12 each side)
+ * that slides to the next in 200 ms, E.
+ */
+function Tabs({ tab, setTab, lang }: { tab: Tab; setTab: (t: Tab) => void; lang: string }) {
+  const refs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const [plate, setPlate] = useState<{ left: number; width: number } | null>(null);
+  const [slide, setSlide] = useState(false);
+  useLayoutEffect(() => {
+    const measure = (): void => {
+      const b = refs.current[tab];
+      if (b) setPlate({ left: b.offsetLeft, width: b.offsetWidth });
+    };
+    measure();
+    // the fonts may come a moment later and change the widths
+    void document.fonts?.ready.then(measure);
+  }, [tab, lang]);
+  useEffect(() => {
+    // no slide on the first paint, only between tabs
+    const id = requestAnimationFrame(() => setSlide(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return (
+    <nav className="flex h-full items-center">
+      <TabKey label="Q" title={t("tabConvert")} onClick={() => setTab("convert")} />
+      <div className="relative mx-3 flex items-center">
+        {plate ? (
+          <span
+            aria-hidden="true"
+            className={`absolute top-0 h-7 bg-linear-to-b from-ink0/0 to-apricot ${slide ? "transition-[left,width] duration-200 ease-lux" : ""}`}
+            style={{ left: plate.left, width: plate.width }}
+          />
+        ) : null}
+        {TABS.map((id) => (
+          <button
+            key={id}
+            ref={(el) => {
+              refs.current[id] = el;
+            }}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`group relative z-[1] h-7 px-3 text-[10px] font-light tracking-[0.12em] transition-colors duration-150 ${tab === id ? "text-paper" : "text-ash hover:text-paper"}`}
+          >
+            {id === "convert" ? t("tabConvert") : t("tabSettings")}
+            {tab === id ? null : <span aria-hidden="true" className="absolute bottom-0.5 left-3 h-px w-0 bg-ash transition-[width] duration-200 ease-lux group-hover:w-[calc(100%-24px)]" />}
+          </button>
+        ))}
+      </div>
+      <TabKey label="E" title={t("tabSettings")} onClick={() => setTab("settings")} />
+    </nav>
+  );
+}
+
 /** Q or E beside the tabs: a LUX/Button key alone, the header's full height to click. */
 function TabKey({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
   return (
-    <button type="button" title={title} aria-label={title} onClick={onClick} className="btn-key flex items-center px-2">
+    <button type="button" title={title} aria-label={title} onClick={onClick} className="btn-key flex h-full items-center px-1.5">
       <Kc label={label} />
     </button>
   );

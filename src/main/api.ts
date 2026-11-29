@@ -16,6 +16,16 @@ export interface Settings {
   out_dir: string;
   to: Record<KindCode, string>;
   ffmpeg: string;
+  /** Where the keys work: everywhere, everywhere but `apps`, only in `apps`. */
+  apps_mode: "all" | "except" | "only";
+  /** Programs by exe name, lower-case. */
+  apps: string[];
+}
+
+/** A program with a window open now (`apps_running`). */
+export interface Running {
+  exe: string;
+  title: string;
 }
 
 export interface EngineView {
@@ -123,6 +133,8 @@ let demo: View = {
     out_dir: "",
     to: { image: "jpg", gif: "mp4", video: "mp4", audio: "mp3", pdf: "png", doc: "pdf", sheet: "pdf", slides: "pdf" },
     ffmpeg: "",
+    apps_mode: "all",
+    apps: [],
   },
   lang: browserLang(),
   version: "0.1.0",
@@ -132,6 +144,11 @@ let demo: View = {
   engine: { ffmpeg: true, ffmpeg_path: "C:\\ffmpeg\\bin\\ffmpeg.exe", ffmpeg_version: "8.1", ffprobe: true, winget: true, pdf: true, office: ["Word", "Excel"] },
   busy: false,
 };
+
+if (typeof location !== "undefined" && !tauri) {
+  const mode = new URLSearchParams(location.search).get("apps");
+  if (mode === "except" || mode === "only") demo.settings = { ...demo.settings, apps_mode: mode, apps: ["photoshop.exe", "cs2.exe"] };
+}
 
 const DEMO_TARGETS: Record<KindCode, string[]> = {
   image: ["png", "jpg", "webp", "avif", "ico", "bmp", "pdf"],
@@ -217,6 +234,14 @@ function demoCall<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   }
   if (cmd === "recent_list") return Promise.resolve([{ src: "C:\\a\\photo.heic", dst: "C:\\Users\\you\\Pictures\\photo.jpg", to: "jpg", at: Date.now() - 600_000 }] as T);
   if (cmd === "recent_forget") return Promise.resolve([] as T);
+  if (cmd === "apps_running") {
+    return Promise.resolve([
+      { exe: "chrome.exe", title: "New tab" },
+      { exe: "explorer.exe", title: "Pictures" },
+      { exe: "photoshop.exe", title: "Adobe Photoshop 2026" },
+      { exe: "telegram.exe", title: "Telegram" },
+    ] satisfies Running[] as T);
+  }
   console.log("demo", cmd, args);
   return Promise.resolve(null as T);
 }

@@ -6,6 +6,7 @@
 
 @import "tailwindcss";
 
+@font-face { font-family: "LM Text"; font-weight: 300; src: local("YFF Zusker PERSONAL USE Light"), local("YFFZuskerPERSONALUSE-Light"), url("../assets/fonts/Geologica-Regular.ttf") format("truetype"); font-display: block; }
 @font-face { font-family: "LM Text"; font-weight: 400; src: local("YFF Zusker PERSONAL USE Regular"), local("YFFZuskerPERSONALUSE-Regular"), url("../assets/fonts/Geologica-Regular.ttf") format("truetype"); font-display: block; }
 @font-face { font-family: "LM Text"; font-weight: 500; src: local("YFF Zusker PERSONAL USE Medium"), local("YFFZuskerPERSONALUSE-Medium"), url("../assets/fonts/Geologica-Medium.ttf") format("truetype"); font-display: block; }
 @font-face { font-family: "LM Text"; font-weight: 600; src: local("YFF Zusker PERSONAL USE SemBd"), local("YFFZuskerPERSONALUSE-SemiBold"), url("../assets/fonts/Geologica-SemiBold.ttf") format("truetype"); font-display: block; }

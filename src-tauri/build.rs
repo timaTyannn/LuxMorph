@@ -22,6 +22,8 @@ const COMMANDS: &[&str] = &[
     "reveal_path",
     "open_path",
     "licenses_open",
+    "apps_running",
+    "apps_pick",
     "ring_state",
     "ring_region",
     "ring_log",

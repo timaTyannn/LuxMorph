@@ -14,6 +14,8 @@ pub struct Hotkeys {
     status: Mutex<Option<bool>>,
     /// The window is listening for a new combination: the key may not fire meanwhile.
     paused: AtomicBool,
+    /// The program in front is one the key must not work in (apps.rs): let go, so it gets the keystroke.
+    held_back: AtomicBool,
 }
 
 impl Hotkeys {
@@ -29,7 +31,7 @@ impl Hotkeys {
         {
             log::debug!("cannot unregister the key: {err}");
         }
-        if self.paused.load(Ordering::SeqCst) {
+        if self.paused.load(Ordering::SeqCst) || self.held_back.load(Ordering::SeqCst) {
             return;
         }
         let status = if key.is_empty() {
@@ -68,5 +70,12 @@ impl Hotkeys {
     pub fn pause<R: Runtime>(&self, app: &AppHandle<R>, paused: bool, key: &str) {
         self.paused.store(paused, Ordering::SeqCst);
         self.apply(app, key);
+    }
+
+    /// A program the key must not work in came to the front (or left): the key is let go meanwhile.
+    pub fn hold_back<R: Runtime>(&self, app: &AppHandle<R>, held: bool, key: &str) {
+        if self.held_back.swap(held, Ordering::SeqCst) != held {
+            self.apply(app, key);
+        }
     }
 }

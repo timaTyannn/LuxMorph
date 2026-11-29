@@ -8,6 +8,7 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod apps;
 mod convert;
 mod ffmpeg;
 mod files;
@@ -94,6 +95,8 @@ fn main() {
             reveal_path,
             open_path,
             licenses_open,
+            apps_running,
+            apps_pick,
             ring_state,
             ring_region,
             ring_log,
@@ -170,6 +173,12 @@ fn main() {
             });
             ring::start(handle.clone());
             ring::configure(&handle, s.ring, &s.ring_key);
+            apps::configure(&s);
+            #[cfg(windows)]
+            apps::start(handle.clone());
+            if !apps::everywhere() {
+                std::thread::spawn(apps::recheck);
+            }
             let poked = handle.clone();
             instance.listen(move || {
                 let files = take_handoff();
@@ -336,6 +345,12 @@ fn apply<R: Runtime>(app: &AppHandle<R>, new: Settings) -> Result<(), String> {
     if new.ffmpeg != old.ffmpeg {
         app.state::<Arc<Converter>>().refresh(&new.ffmpeg);
     }
+    if new.apps_mode != old.apps_mode || new.apps != old.apps {
+        apps::configure(&new);
+        log::info!("programs: {} {:?}", new.apps_mode, new.apps);
+        // the program in front now (off this thread: the key is registered through the main thread)
+        std::thread::spawn(apps::recheck);
+    }
     Ok(())
 }
 
@@ -463,6 +478,34 @@ async fn ffmpeg_pick(app: AppHandle, window: WebviewWindow) -> Result<Option<Vie
         }
         let a = app.clone();
         let _ = tauri::async_runtime::spawn_blocking(move || change(&a, &serde_json::json!({ "ffmpeg": exe }))).await;
+        Ok(Some(view(&app)))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (app, window);
+        Err("Windows only".into())
+    }
+}
+
+/// «Programs → Add»: the programs with a window open now.
+#[tauri::command]
+async fn apps_running() -> Vec<apps::Running> {
+    tauri::async_runtime::spawn_blocking(apps::running).await.unwrap_or_default()
+}
+
+/// «Programs → Choose .exe»: Windows' «Open» dialog; the program joins the list. `None` = cancelled.
+#[tauri::command]
+async fn apps_pick(app: AppHandle, window: WebviewWindow) -> Result<Option<View>, String> {
+    #[cfg(windows)]
+    {
+        let owner = owner_hwnd(&window);
+        let filter = vec![(i18n::t("Программы", "Programs").to_owned(), "*.exe".to_owned())];
+        let picked = on_main(&app, move || win::pick_files(owner.map(|h| windows::Win32::Foundation::HWND(h as *mut _)), None, &filter, false)).await??;
+        let Some(exe) = picked.into_iter().next() else { return Ok(None) };
+        let mut list = app.state::<Store>().get().apps;
+        list.push(apps::exe_name(&exe));
+        let a = app.clone();
+        tauri::async_runtime::spawn_blocking(move || change(&a, &serde_json::json!({ "apps": list }))).await.map_err(|e| e.to_string())??;
         Ok(Some(view(&app)))
     }
     #[cfg(not(windows))]
