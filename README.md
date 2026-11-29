@@ -71,7 +71,7 @@ Windows 11). Microsoft Office only for documents.
 
 | Where | Key | What |
 |---|---|---|
-| anywhere | drag files + `Ctrl` | the ring of formats (the key can be `Alt` or `Shift` in the settings) |
+| anywhere | drag files + `Ctrl` | the ring of formats (in the settings `Alt`, `Shift` or a combination, held together) |
 | the ring | `Tab`, wheel, right button | turn it over |
 | the ring | `Esc` | close it |
 | anywhere | `Ctrl+Alt+M` | open the window (changeable in the settings) |
