@@ -3,8 +3,9 @@
 A file converter for Windows. Pictures, video, sound, PDF and Office documents into the format you need,
 in a batch, offline. Drop files on its window, or drag them anywhere with `Ctrl` held: a ring of formats
 opens right at the cursor, and you drop the files on the one you want. LuxMorph has no account, no upload
-and no telemetry, and it makes no network requests of its own (only «Install with winget», if you press
-it, runs winget to download FFmpeg).
+and no telemetry. The network only for two things: asking GitHub for a new version of LuxMorph (see
+[Updates](#updates), can be turned off), and «Install with winget», if you press it, which runs winget
+to download FFmpeg.
 
 [Русская версия](README.ru.md)
 
@@ -50,6 +51,14 @@ winget install --id Gyan.FFmpeg -e --source winget
 PDF and documents work without FFmpeg (except HEIC, AVIF, WebP or TIFF pictures going into a PDF).
 If an FFmpeg lacks an encoder (an LGPL build without x264 or LAME, say), the formats it cannot make
 are simply not offered; MP4 then uses Windows' own H.264 encoder when there is one.
+
+## Updates
+
+«Settings → About» shows the version and «Check for updates». When the settings open, LuxMorph asks
+GitHub for its latest release (`api.github.com`, nothing about you is sent; «Check for updates» turns
+this off). If there is a newer one, «Update» downloads its portable exe next to the running one, checks
+it against the SHA-256 GitHub gives for the file (no match, nothing is replaced), puts it in place of
+the running exe and starts it. The installed copy's entry in *Settings → Apps* gets the new version.
 
 ## Install
 

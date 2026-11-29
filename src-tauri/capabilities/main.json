@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The converter window (index.html): takes dropped and picked files, shows what they can become and converts them, keeps «Recent», reads and changes the settings, looks for and installs FFmpeg, lists the open programs and picks one for «Programs», opens results and folders, records the open key; moves, shows, minimises and closes itself; hears luxmorph://convert, luxmorph://recent, luxmorph://settings, luxmorph://files and luxmorph://show-settings.",
+  "description": "The converter window (index.html): takes dropped and picked files, shows what they can become and converts them, keeps «Recent», reads and changes the settings, looks for and installs FFmpeg, lists the open programs and picks one for «Programs», checks GitHub for a new version and installs it, opens results and folders, records the open key; moves, shows, minimises and closes itself; hears luxmorph://convert, luxmorph://recent, luxmorph://settings, luxmorph://files, luxmorph://show-settings and luxmorph://update.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
@@ -31,6 +31,8 @@
     "allow-open-path",
     "allow-licenses-open",
     "allow-apps-running",
-    "allow-apps-pick"
+    "allow-apps-pick",
+    "allow-update-check",
+    "allow-update-install"
   ]
 }

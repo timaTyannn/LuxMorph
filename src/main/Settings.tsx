@@ -10,6 +10,7 @@ import { Icon, Kc } from "../common/ui.tsx";
 import { call, type View } from "./api.ts";
 import { Check, Label, LinkButton, Section } from "./parts.tsx";
 import { Programs } from "./Programs.tsx";
+import { Updates } from "./Updates.tsx";
 import { RING_KEYS, ringKeys, toggleRingKey } from "./model.ts";
 
 type Listening = { live: string; note: string } | null;
@@ -181,6 +182,7 @@ export function SettingsTab(props: { view: View; show: (v: View | null) => void;
         <Section>
           <Label>{t("about")}</Label>
           <p className="mt-0 mb-2 text-[12px] leading-[17px] text-ash">{t("aboutLine")}</p>
+          <Updates version={view.version} s={s} change={change} />
           <AboutRow label={t("source")}>
             <LinkButton onClick={() => void call("open_path", { path: "https://github.com/timaTyannn/LuxMorph" }).catch((x) => setError(String(x)))}>github.com/timaTyannn/LuxMorph</LinkButton>
           </AboutRow>

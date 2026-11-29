@@ -21,6 +21,17 @@ export interface Settings {
   apps_mode: "all" | "except" | "only";
   /** Programs by exe name, lower-case. */
   apps: string[];
+  /** Ask GitHub for a new version when the settings open. */
+  updates: boolean;
+}
+
+/** `update_check`: GitHub's latest release against this build. */
+export interface UpdateCheck {
+  current: string;
+  latest: string;
+  newer: boolean;
+  page: string;
+  size: number;
 }
 
 /** A program with a window open now (`apps_running`). */
@@ -136,9 +147,10 @@ let demo: View = {
     ffmpeg: "",
     apps_mode: "all",
     apps: [],
+    updates: true,
   },
   lang: browserLang(),
-  version: "0.1.0",
+  version: "0.2.0",
   out_label: "",
   out_path: "",
   key_ok: true,
@@ -235,6 +247,10 @@ function demoCall<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   }
   if (cmd === "recent_list") return Promise.resolve([{ src: "C:\\a\\photo.heic", dst: "C:\\Users\\you\\Pictures\\photo.jpg", to: "jpg", at: Date.now() - 600_000 }] as T);
   if (cmd === "recent_forget") return Promise.resolve([] as T);
+  if (cmd === "update_check") {
+    const newer = typeof location !== "undefined" && new URLSearchParams(location.search).get("update") === "1";
+    return Promise.resolve({ current: demo.version, latest: newer ? "0.3.0" : demo.version, newer, page: "https://github.com/timaTyannn/LuxMorph/releases", size: 9_000_000 } satisfies UpdateCheck as T);
+  }
   if (cmd === "apps_running") {
     return Promise.resolve([
       { exe: "chrome.exe", title: "New tab" },

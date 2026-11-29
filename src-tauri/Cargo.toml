@@ -1,6 +1,6 @@
 [package]
 name = "luxmorph"
-version = "0.1.0"
+version = "0.2.0"
 description = "LuxMorph: a file converter for Windows with a ring of formats at the cursor"
 authors = ["timaTyannn"]
 license = "MIT"
@@ -39,7 +39,9 @@ windows = { version = "0.62", features = [
   "Win32_Globalization",
   "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
+  "Win32_Networking_WinHttp",
   "Win32_Security",
+  "Win32_Security_Cryptography",
   "Win32_System_Com",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_LibraryLoader",

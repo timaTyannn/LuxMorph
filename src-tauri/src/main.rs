@@ -21,6 +21,7 @@ mod pdf;
 mod ring;
 mod settings;
 mod tray;
+mod update;
 mod win;
 
 use std::path::{Path, PathBuf};
@@ -49,8 +50,20 @@ const THIRD_PARTY: &str = include_str!(concat!(env!("OUT_DIR"), "/third-party.tx
 #[derive(Default)]
 pub struct Pending(Mutex<Vec<String>>);
 
+/// This start follows an update: the window opens on its settings (the new version shows there).
+static UPDATED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The release the last check found newer than this build (what «Update» installs).
+#[derive(Default)]
+pub struct Found(Mutex<Option<update::Release>>);
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // started by an update: the old copy is exiting; it must be gone before the single-instance lock
+    let updated = update::after_update_pid(&args);
+    if let Some(pid) = updated {
+        update::wait_exit(pid, std::time::Duration::from_secs(20));
+    }
     let quiet = args.iter().any(|a| a == "--autostart" || a == "--tray");
     let given: Vec<String> = args.iter().filter(|a| !a.starts_with("--") && Path::new(a).is_file()).cloned().collect();
     let handoff = given.clone();
@@ -75,6 +88,7 @@ fn main() {
         .manage(Hotkeys::default())
         .manage(converter)
         .manage(Pending::default())
+        .manage(Found::default())
         .invoke_handler(tauri::generate_handler![
             app_view,
             app_quit,
@@ -97,6 +111,8 @@ fn main() {
             licenses_open,
             apps_running,
             apps_pick,
+            update_check,
+            update_install,
             ring_state,
             ring_region,
             ring_log,
@@ -185,7 +201,15 @@ fn main() {
                 let app = poked.clone();
                 let _ = poked.run_on_main_thread(move || open_main(&app, files));
             });
-            if !quiet || !given.is_empty() {
+            // an update's leftovers beside the exe (the old copy has exited by now)
+            if let Ok(exe) = std::env::current_exe() {
+                std::thread::spawn(move || update::sweep(&exe));
+            }
+            if updated.is_some() {
+                log::info!("update: now {}", handle.package_info().version);
+                UPDATED.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+            if !quiet || !given.is_empty() || updated.is_some() {
                 open_main(&handle, given.clone());
             }
             Ok(())
@@ -236,7 +260,8 @@ pub fn open_main<R: Runtime>(app: &AppHandle<R>, files: Vec<String>) {
         let _ = w.set_focus();
         return;
     }
-    let built = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
+    let page = if UPDATED.swap(false, std::sync::atomic::Ordering::SeqCst) { "index.html?tab=settings" } else { "index.html" };
+    let built = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App(page.into()))
         .title("LuxMorph")
         .inner_size(1180.0, 720.0)
         .resizable(false)
@@ -487,6 +512,61 @@ async fn ffmpeg_pick(app: AppHandle, window: WebviewWindow) -> Result<Option<Vie
     }
 }
 
+/// «Check for updates» (or the quiet check when the settings open): GitHub's latest release against
+/// this build.
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Result<update::Check, String> {
+    let current = app.package_info().version.to_string();
+    let found = tauri::async_runtime::spawn_blocking(update::latest).await.map_err(|e| e.to_string())?;
+    let release = found.inspect_err(|err| log::info!("update: no answer: {err}"))?;
+    let check = update::compare(&current, &release);
+    log::info!("update: GitHub has {}, this is {current}{}", check.latest, if check.newer { ", newer there" } else { "" });
+    if let Ok(mut f) = app.state::<Found>().0.lock() {
+        *f = check.newer.then_some(release);
+    }
+    Ok(check)
+}
+
+/// «Update»: the release found by the check is downloaded, checked, put in place, and LuxMorph starts
+/// again from it. Progress as `luxmorph://update` events.
+#[tauri::command]
+async fn update_install(app: AppHandle) -> Result<(), String> {
+    let Some(release) = app.state::<Found>().0.lock().ok().and_then(|f| f.clone()) else {
+        return Err(i18n::t("Сначала проверь обновления", "Check for updates first").into());
+    };
+    let a = app.clone();
+    let done = tauri::async_runtime::spawn_blocking(move || -> Result<PathBuf, String> {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        log::info!("update: downloading {} ({} bytes)", release.asset, release.size);
+        let tell = |v: serde_json::Value| {
+            let _ = a.emit_to(MAIN, update::EVENT, v);
+        };
+        let dl = update::download(&release, &exe, &mut |p| tell(serde_json::json!({ "phase": "download", "percent": p })))?;
+        tell(serde_json::json!({ "phase": "verify" }));
+        update::swap(&exe, &dl)?;
+        update::note_version(&exe, &release.version);
+        log::info!("update: {} in place", release.version);
+        Ok(exe)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let exe = match done {
+        Ok(exe) => exe,
+        Err(err) => {
+            log::warn!("update: {err}");
+            return Err(err);
+        }
+    };
+    let _ = app.emit_to(MAIN, update::EVENT, serde_json::json!({ "phase": "restart" }));
+    std::process::Command::new(&exe)
+        .args([update::AFTER_UPDATE, &std::process::id().to_string()])
+        .spawn()
+        .map_err(|e| format!("{} ({e})", i18n::t("Новая версия не запустилась", "The new version did not start")))?;
+    log::info!("update: the new version starts, this one exits");
+    app.exit(0);
+    Ok(())
+}
+
 /// «Programs → Add»: the programs with a window open now.
 #[tauri::command]
 async fn apps_running() -> Vec<apps::Running> {
@@ -680,6 +760,28 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With `AppManifest::commands` in build.rs, a command left out of that list (or granted to no window)
+    /// is refused by the real app («not allowed by ACL»), which tests calling the functions never see
+    /// (LuxShot met it, 29.11). Every handler is declared and granted.
+    #[test]
+    fn every_command_is_declared_and_granted() {
+        let main = include_str!("main.rs");
+        let start = main.find("generate_handler![").unwrap() + "generate_handler![".len();
+        let mut handlers: Vec<&str> = main[start..start + main[start..].find(']').unwrap()].split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+        let build = include_str!("../build.rs");
+        let list = &build[build.find("COMMANDS").unwrap()..];
+        let list = &list[list.find('[').unwrap()..list.find("];").unwrap()];
+        let mut declared: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
+        handlers.sort_unstable();
+        declared.sort_unstable();
+        assert_eq!(handlers, declared, "generate_handler! and build.rs list the same commands");
+        let caps = [include_str!("../capabilities/main.json"), include_str!("../capabilities/ring.json")].concat();
+        for c in handlers {
+            let permission = format!("\"allow-{}\"", c.replace('_', "-"));
+            assert!(caps.contains(&permission), "{c} is granted to no window ({permission})");
+        }
+    }
 
     #[test]
     fn settings_change_saves_and_shows() {

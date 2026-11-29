@@ -22,8 +22,8 @@ interface JobInfo {
 
 export function App() {
   const [view, setView] = useState<View | null>(null);
-  // the browser stand-in opens on `?tab=settings` too (to look at the page)
-  const [tab, setTab] = useState<Tab>(() => (!tauri && typeof location !== "undefined" && new URLSearchParams(location.search).get("tab") === "settings" ? "settings" : "convert"));
+  // `?tab=settings`: after an update (the new version shows there), and in the browser stand-in
+  const [tab, setTab] = useState<Tab>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("tab") === "settings" ? "settings" : "convert"));
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState(-1);
   const [offered, setOffered] = useState<Record<string, string[]>>({});

@@ -40,6 +40,8 @@ pub struct Settings {
     pub apps_mode: String,
     /// Programs by exe name, lower-case («photoshop.exe»).
     pub apps: Vec<String>,
+    /// Ask GitHub for a new version when the settings tab opens (update.rs).
+    pub updates: bool,
 }
 
 /// The chosen format per kind.
@@ -114,6 +116,7 @@ impl Default for Settings {
             ffmpeg: String::new(),
             apps_mode: "all".into(),
             apps: Vec::new(),
+            updates: true,
         }
     }
 }
@@ -273,6 +276,7 @@ mod tests {
         assert_eq!(s.to.image, "jpg", "the kinds not in the file keep their defaults");
         assert_eq!(s.key_open, DEFAULT_KEY_OPEN);
         assert!(s.ring);
+        assert!(s.updates, "update checks are on by default");
         assert!(parse("not json").is_none());
         assert!(parse("\u{feff}{}").is_some(), "a BOM is fine");
     }
