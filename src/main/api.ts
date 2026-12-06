@@ -223,8 +223,9 @@ function demoCall<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
           kind,
           ext: (p.split(".").pop() ?? "").toLowerCase(),
           size: 1_200_000 + i * 2_345_678,
-          width: kind === "image" || kind === "video" ? 4032 : null,
-          height: kind === "image" || kind === "video" ? 3024 : null,
+          // a phone's photo, a Full HD video
+          width: kind === "image" ? 4032 : kind === "video" ? 1920 : null,
+          height: kind === "image" ? 3024 : kind === "video" ? 1080 : null,
           seconds: kind === "video" || kind === "audio" ? 95 + i : null,
           pages: kind === "pdf" ? 12 : null,
           exists: true,
