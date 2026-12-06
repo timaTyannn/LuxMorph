@@ -159,7 +159,11 @@ let demo: View = {
 };
 
 if (typeof location !== "undefined" && !tauri) {
-  const mode = new URLSearchParams(location.search).get("apps");
+  const q = new URLSearchParams(location.search);
+  // «?fonts=open»: the bundled fonts, as everyone gets them (the README's pictures)
+  if (q.get("fonts") === "open") document.documentElement.dataset.fonts = "open";
+  if (q.get("still") === "1") document.documentElement.dataset.still = "";
+  const mode = q.get("apps");
   if (mode === "except" || mode === "only") demo.settings = { ...demo.settings, apps_mode: mode, apps: ["photoshop.exe", "cs2.exe"] };
 }
 
@@ -173,6 +177,8 @@ const DEMO_TARGETS: Record<KindCode, string[]> = {
   sheet: ["pdf"],
   slides: ["pdf"],
 };
+
+let demoFilesGiven = false;
 
 /** The browser's «convert»: progress every 200 ms, then done (the second file of a batch fails). */
 type Listener = (e: ConvertEvent) => void;
@@ -197,7 +203,15 @@ function demoCall<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (cmd === "files_pick") {
     return Promise.resolve(["C:\\Users\\you\\Pictures\\IMG_2041.HEIC", "C:\\Users\\you\\Pictures\\IMG_2042.HEIC", "C:\\Users\\you\\Videos\\trip.mkv", "C:\\Users\\you\\Documents\\report.docx"] as T);
   }
-  if (cmd === "files_take") return Promise.resolve([] as T);
+  if (cmd === "files_take") {
+    // «?files=1»: the list starts with a batch (once), as if dropped on the window
+    const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
+    if (q?.get("files") === "1" && !demoFilesGiven) {
+      demoFilesGiven = true;
+      return Promise.resolve(["C:\\Users\\you\\Pictures\\IMG_2041.HEIC", "C:\\Users\\you\\Pictures\\IMG_2042.HEIC", "C:\\Users\\you\\Pictures\\IMG_2047.HEIC", "C:\\Users\\you\\Videos\\trip.mkv", "C:\\Users\\you\\Documents\\report.docx"] as T);
+    }
+    return Promise.resolve([] as T);
+  }
   if (cmd === "file_info") {
     const paths = (a.paths ?? []) as string[];
     return Promise.resolve(

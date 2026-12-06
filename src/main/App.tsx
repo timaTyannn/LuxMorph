@@ -77,6 +77,7 @@ export function App() {
   }, [add]);
 
   const takePending = useCallback(() => void call<string[]>("files_take").then(add, () => undefined), [add]);
+  const demoRan = useRef(false);
 
   // first load: the settings, «Recent», files waiting; then the window may show itself
   useEffect(() => {
@@ -230,6 +231,16 @@ export function App() {
       setError(String(e));
     }
   }, [show]);
+
+  // the browser stand-in: «?run=1» starts the batch «?files=1» brought (the README's pictures); the formats
+  // come a moment after the files, so the latest `run` is called then
+  const runNow = useRef(run);
+  runNow.current = run;
+  useEffect(() => {
+    if (tauri || demoRan.current || !rows.length || new URLSearchParams(location.search).get("run") !== "1") return;
+    demoRan.current = true;
+    window.setTimeout(() => void runNow.current(), 600);
+  }, [rows]);
 
   // ------------------------------------------------------------ the keyboard
 

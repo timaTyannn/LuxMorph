@@ -3,9 +3,20 @@
 A file converter for Windows. Pictures, video, sound, PDF and Office documents into the format you need,
 in a batch, offline. Drop files on its window, or drag them anywhere with `Ctrl` held: a ring of formats
 opens right at the cursor, and you drop the files on the one you want. LuxMorph has no account, no upload
-and no telemetry. The network only for two things: asking GitHub for a new version of LuxMorph (see
+and no telemetry. It goes online for two things only: asking GitHub for a new version of LuxMorph (see
 [Updates](#updates), can be turned off), and «Install with winget», if you press it, which runs winget
 to download FFmpeg.
+
+<p align="center">
+  <img src="docs/screenshots/en/window.png" width="880" alt="The LuxMorph window: five files, a row of formats for each kind, quality and where the results go">
+</p>
+<p align="center">
+  <img src="docs/screenshots/en/ring.png" width="300" alt="The ring of formats at the cursor while dragging an MKV, MP4 under the cursor">
+  <img src="docs/screenshots/en/converting.png" width="560" alt="A batch converting, each file with its progress">
+</p>
+
+The current version is **0.2.0**: LuxMorph now checks GitHub for a new version and updates itself from
+«Settings → About» (see [Updates](#updates)). Download it from [Releases](../../releases/latest).
 
 [Русская версия](README.ru.md)
 
@@ -32,6 +43,8 @@ to download FFmpeg.
 - **Recent:** the last results, a click shows them in Explorer.
 - **Programs:** the ring and the window key work everywhere, everywhere but the programs you list, or
   only in them. In a program left out the ring does not open and the key goes to the program itself.
+- **Updates:** «Check for updates» in the settings; a newer release is downloaded, checked against
+  GitHub's SHA-256 and put in place of the running copy.
 - **Tray and a global key** (`Ctrl+Alt+M`) for the window. **Russian and English** interface.
 
 A name is never overwritten: `photo.jpg` becomes `photo (2).jpg` when it is taken.
@@ -93,11 +106,15 @@ Windows 11). Microsoft Office only for documents.
 
 ## Settings
 
+<p align="center">
+  <img src="docs/screenshots/en/settings.png" width="880" alt="The settings: FFmpeg, PDFium and Office found, where the keys work, the ring's keys, the window key, updates">
+</p>
+
 The settings tab shows what LuxMorph converts with (FFmpeg and its path, PDFium, the Office programs it
-found), where the keys work, the ring and its key, the window's key, starting with Windows and the
-language. They are kept
-in `%APPDATA%\LuxMorph\settings.json`, the recent list in `%APPDATA%\LuxMorph\recent.json`, the log in
-`%APPDATA%\LuxMorph\logs`. PDFium is unpacked once to `%LOCALAPPDATA%\LuxMorph`.
+found), where the keys work, the ring and its keys, the window's key, starting with Windows, the
+language, the version and updates. They are kept in `%APPDATA%\LuxMorph\settings.json`, the recent
+list in `%APPDATA%\LuxMorph\recent.json`, the log in `%APPDATA%\LuxMorph\logs`. PDFium is unpacked once
+to `%LOCALAPPDATA%\LuxMorph`.
 
 ## Build from source
 
@@ -121,8 +138,11 @@ bun run tauri dev
 
 The pages alone run in a browser too, with stand-ins for the shell: `bun run dev`, then
 `http://127.0.0.1:1431/` (the window) or `/ring.html?files=3&kind=video` (the ring; the mouse plays the
-drag, `Tab` turns it over; `kind` is `image`, `video`, `audio`, `doc` or `mixed`, add `&busy=1` or
-`&fail=one`).
+drag, `Tab` turns it over; `kind` is `image`, `video`, `audio`, `doc` or `mixed`, add `&busy=1`,
+`&fail=one` or `&hover=0`). The window takes `?files=1` (a batch in the list), `&run=1` (it converts),
+`?tab=settings`, `&apps=except` and `&update=1` (a newer version to offer). `&fonts=open` keeps to the
+bundled fonts and `&still=1` turns transitions off: the pictures here are made that way, in headless
+Edge.
 
 The release exe (and with `-Installer` the NSIS installer):
 
@@ -147,8 +167,10 @@ cargo test -- --ignored
 jobs, the ring's geometry, key recording, icons. `cargo test` drives the shell on tauri's mock runtime,
 with no window: the table of formats, FFmpeg's arguments and the copy of MKV into MP4, a real conversion
 when FFmpeg is installed, PDFium both ways (pictures into one PDF and its pages back), whole batches on
-the job thread, «Recent», the settings file and the global key. `cargo test -- --ignored` also converts
-an RTF with Word, when Word is installed.
+the job thread, «Recent», the settings file, the global key, the updater offline (versions, the release's
+exe and digest, SHA-256, the swap of the exe) and that every command is granted to a window.
+`cargo test -- --ignored` also converts an RTF with Word, when Word is installed, and asks GitHub for the
+latest release and downloads its exe into a temp folder, checking the digest (network).
 
 ## How it is put together
 
@@ -162,21 +184,26 @@ an RTF with Word, when Word is installed.
 | `src-tauri/src/office.rs` | Word, Excel, PowerPoint by COM automation |
 | `src-tauri/src/ring.rs` | the ring's window, the mouse and keyboard hooks, its OLE drop target |
 | `src-tauri/src/files.rs` | file details and small pictures for the list |
+| `src-tauri/src/apps.rs` | where the keys work: the program in front, the program a drag starts in |
+| `src-tauri/src/update.rs` | updates from GitHub: the latest release, the download, its SHA-256, the swap |
 | `src/main/` | the window (React) |
 | `src/ring/` | the ring (plain TypeScript and SVG) |
 | `src/common/` | words in both languages, the Tailwind theme, icons, keys |
 
 The ring's window is made once and never hidden for real: it is «parked» with an empty window region,
 so WebView2 keeps it awake and it appears at once. It never takes the focus (Explorer's drag would
-break), it registers its own OLE drop target on itself and WebView2's children, and right after it
-shows it nudges the cursor by a pixel so OLE notices it at once.
+break). While a drag is on, a plain window of LuxMorph's own stands over the ring, invisible (layered at
+alpha 1 of 255), and takes the drop: under the ring is WebView2's render window, which lives in
+WebView2's process, and Windows would hand it the files instead. Right after the ring shows, the cursor
+is nudged a pixel aside and, 30 ms later, back, so OLE looks under it at once.
 
 ## Credits
 
 - The ring follows the behaviour of [Filee](https://github.com/KnifeLemon/Filee) (MIT); the code is
   LuxMorph's own.
-- LuxMorph grew out of Lux, a personal assistant, and keeps its look; its sibling is
-  [LuxShot](https://github.com/timaTyannn/LuxShot).
+- LuxMorph grew out of Lux, a personal assistant, and keeps its look; its siblings are
+  [LuxShot](https://github.com/timaTyannn/LuxShot) (screenshots) and
+  [LuxCast](https://github.com/timaTyannn/LuxCast) (screen recording).
 - [PDFium](https://pdfium.googlesource.com/pdfium/) through
   [pdfium-render](https://github.com/ajrcarey/pdfium-render) and
   [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries); see

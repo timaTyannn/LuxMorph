@@ -558,14 +558,25 @@ if (isTauri()) {
   });
   void win.listen<Json>("luxmorph://convert", (e) => isObj(e.payload) && onConvert(e.payload));
 } else {
-  // the browser: «?files=3&kind=image|video|audio|doc|mixed&busy=1&fail=one|all»; the mouse stands in for the drag
+  // the browser: «?files=3&kind=image|video|audio|doc|mixed&busy=1&fail=one|all&hover=N&fonts=open»; the mouse
+  // stands in for the drag
   const q = new URLSearchParams(location.search);
+  if (q.get("fonts") === "open") document.documentElement.dataset.fonts = "open";
+  if (q.get("still") === "1") document.documentElement.dataset.still = "";
   const n = Number(q.get("files") ?? "3");
   const kind = q.get("kind") ?? "image";
   document.body.style.background = "#5a5f66";
   arm();
   const ext = kind === "video" ? "mkv" : kind === "audio" ? "flac" : kind === "doc" ? "xlsx" : "heic";
   if (q.get("empty") !== "1") window.setTimeout(() => enter(Array.from({ length: n }, (_, i) => `C:\\Users\\you\\Pictures\\file-${i + 1}.${kind === "mixed" && i ? "mp3" : ext}`)), 300);
+  // «?hover=N»: the cursor over sector N (the README's picture)
+  const hoverAt = q.get("hover");
+  if (hoverAt !== null) {
+    window.setTimeout(() => {
+      const a = (Number(hoverAt) * 2 * Math.PI) / Math.max(1, sectors().length);
+      over(SIDE / 2 + 97 * Math.sin(a), SIDE / 2 - 97 * Math.cos(a));
+    }, 700);
+  }
   window.addEventListener("mousemove", (e) => over(e.clientX, e.clientY));
   window.addEventListener("click", (e) => phase === "ring" && drop(e.clientX, e.clientY, []));
   window.addEventListener("keydown", (e) => {

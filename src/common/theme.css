@@ -13,6 +13,14 @@
 @font-face { font-family: "LM Mono"; font-weight: 400; src: local("Disket Mono"), local("DisketMono"), url("../assets/fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-display: block; }
 @font-face { font-family: "LM Mono"; font-weight: 600; src: local("Disket Mono Bold"), local("DisketMono-Bold"), url("../assets/fonts/IBMPlexMono-SemiBold.ttf") format("truetype"); font-display: block; }
 
+/* `data-fonts="open"` on <html>: the bundled fonts only, never Windows' own (the browser stand-in's
+   `?fonts=open`, for the README's pictures: what everyone gets). */
+@font-face { font-family: "Geologica Open"; font-weight: 300 400; src: url("../assets/fonts/Geologica-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Geologica Open"; font-weight: 500; src: url("../assets/fonts/Geologica-Medium.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Geologica Open"; font-weight: 600; src: url("../assets/fonts/Geologica-SemiBold.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Plex Mono Open"; font-weight: 400; src: url("../assets/fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "Plex Mono Open"; font-weight: 600; src: url("../assets/fonts/IBMPlexMono-SemiBold.ttf") format("truetype"); font-display: block; }
+
 @theme {
   --color-ink0: #0b0b0b;
   --color-ink1: #111111;
@@ -32,6 +40,18 @@
 }
 
 @layer base {
+  :root[data-fonts="open"] {
+    --font-text: "Geologica Open", "Segoe UI", sans-serif;
+    --font-mono: "Plex Mono Open", Consolas, monospace;
+  }
+  /* `?still=1` in the browser stand-in: no transitions (a headless screenshot catches them half-way) */
+  :root[data-still] *,
+  :root[data-still] *::before,
+  :root[data-still] *::after {
+    transition: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
   html,
   body {
     margin: 0;
